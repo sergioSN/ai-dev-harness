@@ -119,6 +119,18 @@ A zero exit status means the requested checks passed. Catalog lists confirm name
 
 For OpenCode, add `--client opencode` to check the five links and shared resources. The tool honors `OPENCODE_CONFIG_DIR` unless you specify `--home`, which selects `$PROFILE/.config/opencode`. Run `make check` to query the live service.
 
+## Evaluate skill behavior in existing sessions
+
+A file check, a visible skill name and passing product tests are three different
+signals. Use the [three `ship-change` behavior cases](../evals/README.md)
+(explicit selection, implicit substantial change, small-change negative control)
+to capture native discovery and activation, reading rules before edits, the
+appropriate workflow, and the real project gate separately. If a trace does not
+establish a fact, mark it unknown, not passed. Reuse already authorized sessions;
+score only minimal redacted observations offline. No new model calls, CI jobs or
+change to the explicit Cloud startup check are required. The detailed guide and
+record template are in Spanish.
+
 <a name="actualizaciones-y-alcance"></a>
 
 ## Updates and scope

@@ -180,6 +180,17 @@ recursos comunes de OpenCode, añade `--client opencode`. Se respeta
 `OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
 `$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
 
+## Evaluar la conducta de las skills en sesiones existentes
+
+Comprobar archivos, ver el nombre de una skill y pasar pruebas del producto son
+señales distintas. Usa los [tres casos de conducta de `ship-change`](../evals/README.md)
+(activación explícita, cambio sustancial implícito y control negativo con un
+cambio de texto pequeño). Registra por separado el descubrimiento y la activación
+nativa, la lectura antes de editar, el flujo apropiado y el gate real del
+proyecto. Si la traza no demuestra algo, anótalo como no observable. Reutiliza
+sesiones ya autorizadas y evalúa sólo observaciones mínimas redactadas, offline.
+No hace falta lanzar nuevos modelos, jobs de CI ni cambiar el arranque de Cloud.
+
 ## Actualizaciones y alcance
 
 ### Actualización asistida
