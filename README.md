@@ -60,8 +60,8 @@ Use WSL, Linux or macOS with GNU tools. You'll need **OpenCode v2** on your `PAT
 > **Claude Code.** The configuration pins `@openchamber/opencode-claude@1.4.1`. The [npm deprecation notice](https://www.npmjs.com/package/@openchamber/opencode-claude) reports native Claude Code support in OpenCode 2.2.3 and later. Check your OpenCode version and provider settings before using the integration.
 
 ```sh
-git clone https://github.com/sergioSN/opencode-harness.git
-cd opencode-harness
+git clone https://github.com/sergioSN/ai-dev-harness.git
+cd ai-dev-harness
 mkdir -p "$HOME/projects"  # Parent of the compatibility link
 make setup                 # Link the configuration, install CodeGraph and check OpenCode
 make check                 # Repeat the check against the running service

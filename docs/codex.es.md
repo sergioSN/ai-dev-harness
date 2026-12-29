@@ -53,7 +53,7 @@ Adopta un proyecto a la vez. La raíz contiene una referencia versionada
 
 ```json
 {
-  "source": "https://github.com/sergioSN/opencode-harness",
+  "source": "https://github.com/sergioSN/ai-dev-harness",
   "revision": "<SHA revisado de 40 caracteres en minúsculas>"
 }
 ```
@@ -70,7 +70,7 @@ ejecuta su comprobación explícita de arranque y lee la guía compartida
 antes de editar. Usa estas instrucciones para los detalles del proyecto.
 ```
 
-Conserva la fuente actual hasta el [piloto](plans/2026-12-29-identity-transition-plan.md). Los instaladores anteriores exigen la URL original. Al actualizar la revisión se conserva el origen de cada guía. Este lector acepta exactamente
+Usa la URL canónica de `ai-dev-harness` en instalaciones nuevas. Conserva el alias `opencode-harness` si el instalador fijado solo acepta la URL anterior. Antes de cambiar el origen, actualiza el instalador a una revisión compatible con ambos nombres y verifica el perfil. Al actualizar la revisión se conserva el origen de cada guía. Este lector acepta exactamente
 
 - `https://github.com/sergioSN/opencode-harness`
 - `https://github.com/sergioSN/ai-dev-harness`

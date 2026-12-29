@@ -68,8 +68,8 @@ Usa WSL, Linux o macOS con las herramientas de GNU. Necesitas OpenCode **v2** en
 > **Claude Code.** Esta configuración fija `@openchamber/opencode-claude@1.4.1`. El [aviso de npm](https://www.npmjs.com/package/@openchamber/opencode-claude) indica que el complemento está obsoleto y que OpenCode ofrece soporte nativo desde la versión 2.2.3. Revisa tu versión y tu configuración antes de usarlo.
 
 ```sh
-git clone https://github.com/sergioSN/opencode-harness.git
-cd opencode-harness
+git clone https://github.com/sergioSN/ai-dev-harness.git
+cd ai-dev-harness
 mkdir -p "$HOME/projects"  # directorio del enlace de compatibilidad
 make setup    # enlaza la config, instala la CLI de codegraph, y comprueba
 make check    # el estado real, preguntando al propio opencode
