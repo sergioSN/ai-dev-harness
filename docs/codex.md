@@ -122,6 +122,38 @@ python3 scripts/harness.py doctor --revision "$REVISION" --home "$PROFILE"
 - Add `--require node --require npm` for projects that need those tools. This checks for executables on `PATH` without running them. Verify versions, dependencies and project tests separately.
 - To check the session catalog, pass comma-separated lists to `--visible-skills` and `--visible-agents`. Use `""` for an empty list. The check stays pending for omitted lists. If a skill is missing, open the path in the report. Read the project and shared rules, plus `ship-change/SKILL.md` for substantial changes. Confirm agent availability in the client before delegating.
 
+### Offline reports for routines
+
+Run `python3 scripts/harness.py doctor --project "$PROJECT" --json`.
+A valid invocation prints one JSON object with `schema_version` 1, client and
+requested revision (null if unresolved). Exit 0 (`status=ok`) means the
+requested checks passed. Exit 1 (`failed`) can include an invalid pin or
+guide, a missing executable (`missing_tools` counts them) or a failed check.
+Run without the flag for local paths and error details.
+
+- `installation` is verified, failed or unknown if validation stopped early.
+- `visibility.skills` and `visibility.agents` are visible or missing according
+  to supplied lists, unknown without a list or not_applicable for absent roles.
+- `manual_fallback` lists missing skills available for explicit SKILL.md
+  reading in a verified profile. An empty list makes no recommendation.
+- `activation` stays unknown. Demonstrating use requires independent session
+  evidence. This command runs no behavioral evaluations.
+
+Use `--strict` to require both `--visible-skills` and `--visible-agents`
+when applicable. Older revisions without agent profiles only require skills.
+An omitted list stays unknown. An empty or partial list fails in either mode.
+`visibility_evidence` records `provided_list` or `none` per catalog.
+The command cannot establish native discovery.
+
+`errors` is empty on success. On failure, inspect its stable codes without
+logging paths or exception text.
+
+- `pin_invalid`, `git_objects`, `guide_invalid`, `profile_invalid` identify
+  the failed validation stage.
+- `skills_required` and `agents_required` indicate omitted lists in strict mode.
+- `skills_missing` and `agents_missing` indicate incomplete lists.
+- `tool_missing` covers one or more missing executables.
+
 A zero exit status means the requested checks passed. Catalog lists confirm names only. A matching profile on disk does not prove that the client loaded it.
 
 For OpenCode, add `--client opencode` to check the five links and shared resources. The tool honors `OPENCODE_CONFIG_DIR` unless you specify `--home`, which selects `$PROFILE/.config/opencode`. Run `make check` to query the live service.

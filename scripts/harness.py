@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Diagnóstico y actualización asistida del arnés. Guía en docs/codex.md."""
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from difflib import unified_diff
 from io import StringIO
+import json
 import os
 from pathlib import Path
 import shutil
@@ -18,33 +20,33 @@ from harness_profile import (
 )
 
 
-def check_catalog(kind, expected, observed, skills=None):
+def check_catalog(kind, expected, observed, emit, skills=None):
     if not expected:
-        return []
+        return "not_applicable", [], []
     if observed is None:
-        print(f"Catálogo de {kind}s: pendiente de comprobar en el cliente")
-        return []
+        emit(f"Catálogo de {kind}s: pendiente de comprobar en el cliente")
+        return "unknown", [], []
     visible = {name.strip() for name in observed.split(",")}
+    missing = [name for name in expected if name not in visible]
     issues = []
-    for name in expected:
-        if name not in visible:
-            message = f"{kind} ausente en la sesión: {name}"
-            if skills is not None:
-                message += f". Lee {skills / name / 'SKILL.md'}"
-            issues.append(message)
+    for name in missing:
+        message = f"{kind} ausente en la sesión: {name}"
+        if skills is not None:
+            message += f". Lee {skills / name / 'SKILL.md'}"
+        issues.append(message)
     if not issues:
-        print(f"Catálogo de {kind}s: nombres confirmados por la lista aportada")
-    return issues
+        emit(f"Catálogo de {kind}s: nombres confirmados por la lista aportada")
+    return "missing" if missing else "visible", missing, issues
 
 
-def check_opencode(revision, config):
+def check_opencode(revision, config, emit):
     checkout = (config / "AGENTS.md").resolve(strict=True).parent
     for name in ("opencode.jsonc", "AGENTS.md", "agents", "skills", "commands"):
         link = config / name
         if not link.is_symlink() or link.resolve(strict=True) != checkout / name:
             raise ValueError(f"enlace de OpenCode incorrecto: {link}")
     head = git("-C", str(checkout), "rev-parse", "HEAD").decode().strip()
-    print(f"Revisión del perfil: {head}")
+    emit(f"Revisión del perfil: {head}")
     if head != revision:
         raise ValueError(f"el checkout enlazado de OpenCode está en {head}")
     files = read_files(revision, "AGENTS.md", "opencode.jsonc", "commands", "agents")
@@ -62,16 +64,50 @@ def check_opencode(revision, config):
     return len(files)
 
 
-def doctor(args):
-    revision = resolve_revision(args.project, args.revision)
-    print(f"Revisión solicitada: {revision}")
-    print(f"Checkout de la herramienta: {git('rev-parse', 'HEAD').decode().strip()}")
-    check_commit(revision)
-    if args.project is not None:
-        print(f"Reglas del proyecto: {args.project.resolve() / 'AGENTS.md'}")
-        check_guide(args.project, revision)
+@contextmanager
+def diagnostic_stage(report, code):
+    try:
+        yield
+    except (CalledProcessError, OSError, ValueError, RuntimeError) as error:
+        report["errors"].append("git_objects" if isinstance(error, CalledProcessError) else code)
+        raise
 
-    home = (args.home or Path.home()).resolve(strict=True)
+
+def doctor(args):
+    report = {
+        "schema_version": 1, "client": args.client, "status": "failed",
+        "revision": None, "installation": "unknown", "activation": "unknown",
+        "visibility": {"skills": "unknown", "agents": "unknown"},
+        "manual_fallback": [], "missing_tools": 0, "errors": [],
+        "visibility_evidence": {"skills": "none", "agents": "none"},
+    }
+    try:
+        diagnose(args, report, (lambda message: None) if args.json else print)
+    except (CalledProcessError, OSError, ValueError, RuntimeError):
+        if not args.json:
+            raise
+        print(json.dumps(report))
+        sys.exit(1)
+    report["status"] = "ok"
+    if args.json:
+        print(json.dumps(report))
+
+
+def diagnose(args, report, emit):
+    with diagnostic_stage(report, "pin_invalid"):
+        revision = resolve_revision(args.project, args.revision)
+    report["revision"] = revision
+    emit(f"Revisión solicitada: {revision}")
+    with diagnostic_stage(report, "git_objects"):
+        emit(f"Checkout de la herramienta: {git('rev-parse', 'HEAD').decode().strip()}")
+        check_commit(revision)
+    if args.project is not None:
+        emit(f"Reglas del proyecto: {args.project.resolve() / 'AGENTS.md'}")
+        with diagnostic_stage(report, "guide_invalid"):
+            check_guide(args.project, revision)
+
+    with diagnostic_stage(report, "profile_invalid"):
+        home = (args.home or Path.home()).resolve(strict=True)
     if args.client == "opencode":
         config = home / ".config/opencode"
         if not args.home and os.environ.get("OPENCODE_CONFIG_DIR"):
@@ -81,27 +117,50 @@ def doctor(args):
     else:
         config = home / ".codex"
         skills = home / ".agents/skills"
-        roles = codex_roles(revision)
-    print(f"Reglas comunes: {config / 'AGENTS.md'}")
-    print(f"Skills de la revisión: {', '.join(SKILLS)}")
-    print(f"Agentes de la revisión: {', '.join(roles) or 'sin perfiles TOML'}")
-    print(f"Lectura explícita: {skills / 'ship-change/SKILL.md'}")
-    issues = check_catalog("skill", SKILLS, args.visible_skills, skills)
-    issues.extend(check_catalog("agente", roles, args.visible_agents))
+        with diagnostic_stage(report, "git_objects"):
+            roles = codex_roles(revision)
+    emit(f"Reglas comunes: {config / 'AGENTS.md'}")
+    emit(f"Skills de la revisión: {', '.join(SKILLS)}")
+    emit(f"Agentes de la revisión: {', '.join(roles) or 'sin perfiles TOML'}")
+    emit(f"Lectura explícita: {skills / 'ship-change/SKILL.md'}")
+    visibility = report["visibility"]
+    visibility["skills"], missing, issues = check_catalog(
+        "skill", SKILLS, args.visible_skills, emit, skills)
+    visibility["agents"], _, agent_issues = check_catalog(
+        "agente", roles, args.visible_agents, emit)
+    issues.extend(agent_issues)
+    for catalog, state in visibility.items():
+        if state in ("visible", "missing"):
+            report["visibility_evidence"][catalog] = "provided_list"
+        if state == "missing":
+            report["errors"].append(f"{catalog}_missing")
+        elif state == "unknown" and args.strict:
+            report["errors"].append(f"{catalog}_required")
+            issues.append(f"Falta --visible-{catalog} en modo estricto")
     for tool in args.require:
         location = shutil.which(tool)
         if location:
-            print(f"Ejecutable disponible: {location}")
+            emit(f"Ejecutable disponible: {location}")
         else:
+            report["missing_tools"] += 1
             issues.append(f"falta el ejecutable {tool} en PATH")
+    if report["missing_tools"]:
+        report["errors"].append("tool_missing")
     try:
         if args.client == "opencode":
-            count = check_opencode(revision, config)
+            count = check_opencode(revision, config, emit)
         else:
-            print(f"Revisión del perfil: {profile_revision(home)}")
+            emit(f"Revisión del perfil: {profile_revision(home)}")
             count = verify_profile(home, managed_files(revision, home))
-        print(f"Perfil verificado en disco: {count} ficheros de {revision}")
-    except (OSError, ValueError) as error:
+        report["installation"] = "verified"
+        report["manual_fallback"] = missing
+        emit(f"Perfil verificado en disco: {count} ficheros de {revision}")
+    except CalledProcessError:
+        report["errors"].append("git_objects")
+        raise
+    except (OSError, ValueError, RuntimeError) as error:
+        report["errors"].append("profile_invalid")
+        report["installation"] = "failed"
         issues.append(str(error))
     if issues:
         raise ValueError("\n".join(issues))
@@ -247,6 +306,9 @@ def main():
                        help="localizar un ejecutable del proyecto (repetible)")
     check.add_argument("--visible-skills", help="skills observadas en la sesión, separadas por comas")
     check.add_argument("--visible-agents", help="agentes observados en la sesión, separados por comas")
+    check.add_argument("--json", action="store_true", help="emitir diagnóstico JSON v1")
+    check.add_argument("--strict", action="store_true",
+                       help="exigir listas de visibilidad para todos los catálogos aplicables")
     check.set_defaults(run=doctor)
     change = commands.add_parser("update", help="previsualizar el cambio de revisión")
     change.add_argument("--project", type=Path, required=True, help="raíz del proyecto")

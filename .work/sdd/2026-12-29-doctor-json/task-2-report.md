@@ -1,0 +1,1 @@
+A3. Pruebas de regresión en rojo antes del cambio y en verde después. Pasaron 61 pruebas con python3 -B -m unittest discover -s tests y los diez scripts tests/test-*.sh con HOME temporal. Autorrevisión sin hallazgos pendientes.

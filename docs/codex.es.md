@@ -180,6 +180,38 @@ python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
   de alcance, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
   en el cliente antes de delegar.
 
+### Informes sin conexión para rutinas
+
+Ejecuta `python3 scripts/harness.py doctor --project "$PROYECTO" --json`.
+Una invocación válida imprime un objeto con `schema_version` 1, cliente y
+revisión solicitada (null si se desconoce). Código 0 (`status=ok`) indica
+que pasaron los controles solicitados. Código 1 (`failed`) incluye errores
+de pin, guía, ejecutables ausentes (contador `missing_tools`) y comprobaciones
+fallidas. Omite la opción para consultar rutas y errores locales.
+
+- `installation` indica verified, failed o unknown si se interrumpió el diagnóstico.
+- `visibility.skills` y `visibility.agents` indican visible o missing según
+  las listas aportadas, unknown sin lista o not_applicable sin roles previstos.
+- `manual_fallback` enumera las skills ausentes del catálogo cuyo SKILL.md
+  puede leerse en un perfil verificado. Una lista vacía no recomienda acciones.
+- `activation` queda en unknown. Demostrar uso exige evidencia independiente
+  de la sesión. El comando no ejecuta evaluaciones de comportamiento.
+
+Usa `--strict` para exigir `--visible-skills` y `--visible-agents` cuando
+correspondan. En revisiones sin perfiles de agentes basta la lista de skills.
+Una lista omitida queda en unknown. Una vacía o parcial falla en ambos modos.
+`visibility_evidence` registra `provided_list` o `none` para cada catálogo.
+El comando no demuestra descubrimiento nativo.
+
+`errors` queda vacío si todo pasa. Los códigos estables de fallo omiten rutas
+y mensajes de excepción.
+
+- `pin_invalid`, `git_objects`, `guide_invalid` y `profile_invalid` identifican
+  la etapa de validación fallida.
+- `skills_required` y `agents_required` indican listas omitidas en modo estricto.
+- `skills_missing` y `agents_missing` indican listas incompletas.
+- `tool_missing` indica que falta al menos un ejecutable.
+
 El código de salida es cero si pasan las comprobaciones solicitadas. Una lista
 aportada sólo confirma nombres. La verificación en disco tampoco demuestra
 que el cliente haya leído las reglas. Para comprobar los cinco enlaces y los
