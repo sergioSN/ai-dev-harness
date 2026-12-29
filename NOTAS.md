@@ -299,3 +299,127 @@ puede ni ejecutar `git diff`. No da ningún error; simplemente nunca ve el cambi
 Con `read` pasa lo mismo al revés: añadir un `read allow *` al final anularía la
 protección que opencode pone sobre los `.env`, y por eso el reviewer no toca los
 permisos de lectura.
+
+## Guía de instalación de OpenCode
+
+### OpenCode y OpenChamber
+
+OpenCode lee los ajustes de `~/.config/opencode/`. La instalación local enlaza esa configuración con los archivos versionados de este repositorio.
+
+Usa WSL, Linux o macOS con las herramientas de GNU. Necesitas OpenCode **v2** en el `PATH`, Bash, Make, Git, Python 3, Node.js y npm. Revisa [la configuración](opencode.jsonc) antes de enlazar el perfil global.
+
+> **Claude Code.** Esta configuración fija `@openchamber/opencode-claude@1.4.1`. El [aviso de npm](https://www.npmjs.com/package/@openchamber/opencode-claude) indica que el complemento está obsoleto y que OpenCode ofrece soporte nativo desde la versión 2.2.3. Revisa tu versión y tu configuración antes de usarlo.
+
+```sh
+git clone https://github.com/sergioSN/ai-dev-harness.git
+cd ai-dev-harness
+mkdir -p "$HOME/projects"  # directorio del enlace de compatibilidad
+make setup    # enlaza la config, instala la CLI de codegraph, y comprueba
+make check    # el estado real, preguntando al propio opencode
+```
+
+Para usar OpenChamber instala la interfaz web con `npm --prefix ~/.local i -g @openchamber/web`. El lanzador de escritorio requiere además WSL y OpenChamber Desktop instalado **en Windows**. Las reglas y los agentes de OpenCode funcionan sin OpenChamber.
+
+> **Dónde lo clones importa.** Los Makefiles de tus proyectos apuntan a este repo
+> por ruta, así que si no está donde esperan, fallan al buscar los lanzadores. Si vienes del repo anterior, `make setup` deja un symlink en la
+> ruta antigua y tus Makefiles siguen funcionando sin tocarlos.
+
+## Uso de los lanzadores de OpenCode y OpenChamber
+
+```sh
+make opencode            PROJECT=...   # el TUI
+make opencode-web        PROJECT=...   # la web de opencode, en el 4096
+make openchamber-web     PROJECT=...   # la UI de OpenChamber, en el 3001
+make stop                               # para los dos servidores
+make status                             # qué hay en marcha
+```
+
+**Guarda los cambios en todas las ventanas de OpenChamber Desktop antes de iniciarlo desde WSL.** El lanzador de Windows fuerza el cierre de los procesos de OpenChamber. Comprueba que WSL encuentre `cmd.exe` y pasa a Make el `PATH` de la sesión para que pueda ejecutarlo.
+
+```sh
+command -v cmd.exe && make openchamber-desktop PROJECT="$PROYECTO" PATH="$PATH"
+```
+
+Los cuatro lanzadores y los alias `desktop` y `web` necesitan `PROJECT=` para
+identificar el proyecto. Puedes consultar los servicios con `make status` y
+detenerlos con `make stop` desde el directorio del arnés.
+
+Los lanzadores web y de escritorio comprueban las actualizaciones al arrancar. Usa `SKIP_UPGRADE=1` para omitir la comprobación.
+
+**`opencode-web` te imprime una contraseña.** `opencode serve` arranca
+autenticado y su API responde `401` sin ella, así que el target la captura del
+log y te la enseña. Sin eso tendrías una web en blanco sin explicación.
+
+### Sincronizar copias de sesiones WSL/Windows
+
+Desde Ubuntu/WSL, con OpenCode V2 instalado en ambos entornos y sus servicios
+locales disponibles, ejecuta:
+
+```sh
+make sync-sessions                    # previsualiza ambas direcciones
+make sync-sessions APPLY=1            # sincroniza ambas direcciones
+make sync-sessions APPLY=1 DIRECTION=wsl-to-windows
+make sync-sessions APPLY=1 DIRECTION=windows-to-wsl
+```
+
+La herramienta usa la API HTTP completa de ambos servicios: consulta el de Windows
+mediante un puente local PowerShell porque `localhost` de Windows no es accesible
+directamente desde WSL. Así no usa el export truncado de la CLI ni manipula SQLite.
+Importa en orden padre/hija. **Nunca reutiliza el ID original ni sobrescribe una
+sesión**: cada contenido nuevo crea una sesión copia con ID determinista propio.
+Las repeticiones son idempotentes. Al detectar que cambiaron tanto el origen como
+su última copia, registra la divergencia y no propaga esa versión automáticamente.
+Las copias no se re-sincronizan hacia el origen como sesiones nuevas.
+
+Solo procesa directorios existentes cuya ubicación física puede verificarse:
+traduce Linux/UNC WSL y rutas de unidades montadas con `wslpath`; omite las rutas
+que no se pueden traducir o validar. No configura equivalencias arbitrarias de
+raíces. No sincroniza borrados de sesiones.
+
+La procedencia queda en `~/.local/state/opencode/session-sync.json`: IDs y hashes
+SHA-256 de los exports de origen y destino, nunca los mensajes. El manifiesto y el
+bloqueo tienen permisos privados; no ejecutes dos sincronizaciones concurrentes.
+La vista previa no importa ni escribe procedencia. Los errores no muestran el
+cuerpo de conversaciones ni credenciales.
+
+Los exports se obtienen por API sin truncamiento. Para enviar a Windows se usa un
+JSON temporal privado en WSL (necesario para no superar el límite de argumentos
+de Windows), que se elimina al cerrar la petición; una terminación abrupta puede
+dejarlo en el directorio temporal. El manifiesto no guarda contenido de sesiones.
+El servicio WSL se lee desde
+`~/.local/state/opencode/service.json`; el puente consulta el archivo equivalente
+del perfil Windows. No envía sesiones a RuleSync ni a ningún servicio externo.
+Requiere Python 3, interop WSL, PowerShell de Windows, `wslpath` y ambos servicios
+de OpenCode disponibles.
+
+## Si algo falla
+
+### Codex local y Codex Cloud
+
+Si falta una skill o un agente, comprueba los archivos instalados con
+`--verify` según la guía de tu entorno. En Codex local, abre una sesión
+nueva tras instalar los perfiles. En Cloud, comprueba qué agentes expone la
+tarea y sigue el [inicio explícito de cada tarea](docs/codex.es.md#inicio-explícito-de-cada-tarea-en-codex-cloud)
+si el catálogo omite una skill.
+
+### OpenCode y OpenChamber
+
+| Síntoma | Causa |
+|---|---|
+| La web de opencode carga y no muestra nada | Falta la contraseña; mira lo que imprimió el target. |
+| `openchamber: not found` | Target de Make ejecutado sin `PATH` explícito. |
+| `Unable to locate the opencode CLI` | Falta `OPENCODE_BINARY` en el `.bat` de la Desktop. |
+| La Desktop de OpenChamber abre sin sesiones | No está conectada al server de WSL: se abrió con su propio server de Windows. |
+| `[ipc] rejected ... from non-local origin` | Se cargó la UI remota en vez de la empaquetada. |
+| Las dos mitades van de versiones distintas | Revisa [cómo se actualizan](NOTAS.md#actualizaciones-automáticas) y comprueba ambas instalaciones antes de permitir un cambio de versión mayor. |
+
+```sh
+make check   # pregunta a opencode qué ve, y dice qué está mal
+```
+
+Logs:
+
+```sh
+wsl -d Ubuntu -e tail -n 30 /tmp/openchamber-serve.log
+wsl -d Ubuntu -e tail -n 30 /tmp/opencode-serve/4096.log
+```

@@ -99,7 +99,7 @@ OpenChamber has a `/health` endpoint. OpenCode can return the web application HT
 
 ### 5. Verify session directories before cleanup
 
-The `directory` field in `opencode session list --format json` can contain a mix of a Linux path and a Windows UNC path. Compare canonical paths for equality. Substring matches can select sessions from another worktree. Windows and WSL maintain separate session stores with different IDs. See [session copies](README.md#copy-sessions-between-wsl-and-windows).
+The `directory` field in `opencode session list --format json` can contain a mix of a Linux path and a Windows UNC path. Compare canonical paths for equality. Substring matches can select sessions from another worktree. Windows and WSL maintain separate session stores with different IDs. See [session copies](#copy-sessions-between-wsl-and-windows).
 
 ### 6. Parse JSON structurally
 
@@ -125,3 +125,96 @@ OpenCode applies the last matching permission. The [reviewer](agents/reviewer.md
 ```
 
 Reversing the rules blocks `git diff` too. A broad read allowance at the end could override OpenCode's protection for `.env` files. The reviewer keeps the default read protections.
+
+## OpenCode setup guide
+
+### OpenCode and OpenChamber
+
+Use WSL, Linux or macOS with GNU tools. You'll need **OpenCode v2** on your `PATH`, Bash, Make, Git, Python 3, Node.js and npm. Review [the configuration](opencode.jsonc) and [the five paths it links](NOTES.md#linked-configuration) before running setup. It changes your global OpenCode profile under `~/.config/opencode/`.
+
+> **Claude Code.** The configuration pins `@openchamber/opencode-claude@1.4.1`. The [npm deprecation notice](https://www.npmjs.com/package/@openchamber/opencode-claude) reports native Claude Code support in OpenCode 2.2.3 and later. Check your OpenCode version and provider settings before using the integration.
+
+```sh
+git clone https://github.com/sergioSN/ai-dev-harness.git
+cd ai-dev-harness
+mkdir -p "$HOME/projects"  # Parent of the compatibility link
+make setup                 # Link the configuration, install CodeGraph and check OpenCode
+make check                 # Repeat the check against the running service
+```
+
+Keep the checkout in a stable location. Older project Makefiles may look for it at `~/projects/_openchamber`. The `compat` step creates a link there if the path is available. See [operating notes](NOTES.md) for what each target changes.
+
+To use OpenChamber, install its web UI with `npm --prefix ~/.local i -g @openchamber/web`. The desktop launcher also needs WSL and OpenChamber Desktop installed on **Windows**. OpenCode agents work independently of these optional launchers.
+
+## Launch OpenCode and OpenChamber
+
+Set `PROJECT` to an existing project directory. Run the desired command from the harness checkout.
+
+```sh
+make opencode            PROJECT="$PROJECT"  # Terminal UI
+make opencode-web        PROJECT="$PROJECT"  # OpenCode web UI on port 4096
+make openchamber-web     PROJECT="$PROJECT"  # OpenChamber web UI on port 3001
+make status                                  # List running servers
+make stop                                    # Stop both servers
+```
+
+**Save your work in every OpenChamber Desktop window before launching from WSL.** The Windows launcher force-closes existing OpenChamber processes. Check that WSL can find `cmd.exe` and pass your current `PATH` to Make so the launcher can reach it.
+
+```sh
+command -v cmd.exe && make openchamber-desktop PROJECT="$PROJECT" PATH="$PATH"
+```
+
+The `desktop` and `web` aliases also require `PROJECT`. The web and desktop launchers check for updates on startup. Add `SKIP_UPGRADE=1` to skip the check.
+
+**Keep the password printed by `make opencode-web` private.** The OpenCode server requires authentication. A browser without the password may show a blank page because the API returns HTTP 401.
+
+<a name="sincronizar-copias-de-sesiones-wslwindows"></a>
+
+### Copy sessions between WSL and Windows
+
+Run these commands from Ubuntu on WSL with OpenCode v2 and its local service available on both systems. You'll need Python 3, WSL interoperability, Windows PowerShell and `wslpath`. Start with the preview.
+
+```sh
+make sync-sessions                    # Preview both directions
+make sync-sessions APPLY=1            # Copy in both directions
+make sync-sessions APPLY=1 DIRECTION=wsl-to-windows
+make sync-sessions APPLY=1 DIRECTION=windows-to-wsl
+```
+
+The tool reads full exports through the local HTTP APIs. A PowerShell bridge reaches Windows from WSL. It imports parents before children and assigns each new copy its own deterministic ID. Repeated runs skip existing copies. It never overwrites a session or propagates deletions. If both the source and its last copy have changed, it records a conflict and leaves that version alone. Copies do not travel back as new source sessions.
+
+The tool verifies existing directories and uses `wslpath` to translate Linux paths, WSL UNC paths and mounted drives. It skips any location it cannot map and validate. Arbitrary project root mappings are unsupported.
+
+The private manifest at `~/.local/state/opencode/session-sync.json` stores IDs and SHA-256 hashes of exports. It excludes messages. The preview imports nothing and writes no manifest. Avoid concurrent runs. Error reports exclude conversation bodies and credentials.
+
+Transfers to Windows use a private temporary JSON file in WSL to stay within the Windows argument limit. The request normally removes the file when it closes. An abrupt termination can leave it in the temporary directory. Service connection details come from `~/.local/state/opencode/service.json` and the equivalent Windows profile file. Sessions stay between the two local services. The tool does not send them to RuleSync or any external service.
+
+## Troubleshooting
+
+<a name="codex-local-y-codex-cloud-1"></a>
+
+### Troubleshoot Codex
+
+If a skill or agent is missing, run the [profile verification](docs/codex.md#project-diagnostics). Open a fresh local session after installation. In Cloud, inspect the task's available agents and follow the [startup steps](docs/codex.md#start-each-codex-cloud-task) when a skill is missing from the catalog.
+
+<a name="opencode-y-openchamber-1"></a>
+
+### Troubleshoot OpenCode and OpenChamber
+
+Run `make check` to see what the OpenCode service has loaded.
+
+| Symptom | What to check |
+| --- | --- |
+| OpenCode web shows a blank page | Use the password printed by the launcher. |
+| `openchamber: not found` | Check the launcher's `PATH` and npm installation prefix. |
+| `Unable to locate the opencode CLI` | Check `OPENCODE_BINARY` in the Desktop launcher. |
+| Desktop shows no WSL sessions | Check whether it started its own Windows server. |
+| `[ipc] rejected ... from non-local origin` | Check that Desktop loaded its bundled UI. |
+| The UI and server versions differ | Review [upgrade behavior](NOTES.md#updates) and check both installations before allowing a major upgrade. |
+
+Inspect the last 30 log lines from Windows PowerShell.
+
+```sh
+wsl -d Ubuntu -e tail -n 30 /tmp/openchamber-serve.log
+wsl -d Ubuntu -e tail -n 30 /tmp/opencode-serve/4096.log
+```
