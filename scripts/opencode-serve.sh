@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================
-#  opencode-serve.sh — servidor web de opencode (start/stop/status)
+# Manage the OpenCode web server.
 # ------------------------------------------------------------
-#  Por qué un script y no una receta de Make: `opencode serve`
-#  arranca en primer plano e imprime una contraseña por stdout.
-#  Sin capturarla, el target levanta un servidor cuya web no
-#  muestra nada útil: la API responde 401 {"_tag":
-#  "UnauthorizedError"} a /api/* y el único sitio donde aparece
-#  la clave es el terminal que lo arrancó.
+# The foreground server prints a password at startup. Capture it for
+# the launcher because unauthenticated API requests return HTTP 401.
 #
-#  A diferencia de `openchamber serve`, aquí NO hay /health:
-#  /health devuelve el HTML de la SPA, y un 200 ahí no prueba
-#  nada. La comprobación real es que el log imprima la contraseña.
+# The /health route returns the web UI. Wait for the password in the log
+# instead of treating a successful HTML response as proof of readiness.
 # ============================================================
 set -uo pipefail
 
@@ -33,8 +28,7 @@ EOF
   exit 2
 }
 
-# Nombre del fichero de estado, por puerto. El puerto va en el nombre
-# porque pueden convivir varios (tests, proyectos distintos).
+# Separate state by port so multiple projects can run concurrently.
 estado_de() { printf '%s/%s.pid' "$STATE" "$1"; }
 log_de()    { printf '%s/%s.log' "$STATE" "$1"; }
 
@@ -59,23 +53,20 @@ cmd_start() {
     return 0
   fi
 
-  # El puerto ya ocupado por algo que no es nuestro: no se intenta robar.
+  # Leave an unrelated process on this port alone.
   if ss -ltn 2>/dev/null | grep -qE "[:.]$port[[:space:]]"; then
     error "el puerto $port ya está ocupado por otro proceso."
     error "prueba con  OPENCODE_PORT=4097 make opencode-web PROJECT=$proyecto"
     return 1
   fi
 
-  # Se lanza con el proyecto como directorio actual: `opencode serve` no
-  # acepta directorio como argumento (su USAGE es `serve [flags]`), así
-  # que el cwd es lo único que decide sobre qué proyecto sirve.
+  # The serve command selects the project from its working directory.
   ( cd "$proyecto" && exec opencode serve --hostname 127.0.0.1 --port "$port" ) \
     >"$log" 2>&1 &
   local pid=$!
   echo "$pid" >"$(estado_de "$port")"
 
-  # El server imprime la contraseña al arrancar. Se espera a que aparezca
-  # en el log en vez de dormir a ciegas: si tarda más, el aviso es real.
+  # Wait for the startup message instead of relying on a fixed delay.
   local pass="" i
   for i in $(seq 1 25); do
     sleep 1
@@ -121,8 +112,7 @@ cmd_stop() {
 
   local pid; pid=$(cat "$pf")
   kill "$pid" 2>/dev/null
-  # Se espera a que muera de verdad antes de borrar el estado, o un
-  # start inmediato siguiente creería que el puerto sigue ocupado.
+  # Wait for termination before clearing state so immediate restarts work.
   local i
   for i in $(seq 1 10); do
     kill -0 "$pid" 2>/dev/null || break

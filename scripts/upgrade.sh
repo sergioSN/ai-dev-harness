@@ -60,9 +60,7 @@ warn() { printf '   ⚠ %s\n' "$*" >&2; }
 
 major_of() { printf '%s' "${1#v}" | cut -d. -f1; }
 
-# --- enfriamiento ------------------------------------------------------------
-# Preguntar al registry en cada arranque hace el launch lento y dependent
-# de red. Se comprueba como maximo una vez cada COOLDOWN_HOURS.
+# Limit registry lookups to one per cooldown interval to avoid slowing startup.
 cooldown_active() {
   [ "$FORCE" -eq 1 ] && return 1
   [ -f "$STATE_FILE" ] || return 1
@@ -77,10 +75,9 @@ touch_state() {
   return 0
 }
 
-# --- consultas de version ----------------------------------------------------
+# Version checks
 latest_opencode() {
-  # Tag mas alto de la lista completa (incluye prereleases). Sin esto se
-  # veria v1.18.32 y se "actualizaria" hacia atras.
+  # Include prerelease tags to avoid downgrading to an older stable release.
   curl -fsSL --max-time 20 \
     "https://api.github.com/repos/${OPENCODE_REPO}/tags?per_page=100" 2>/dev/null \
     | grep -oE '"name": *"v?[0-9]+\.[0-9]+\.[0-9]+[^"]*"' \
@@ -95,9 +92,7 @@ latest_openchamber() {
 
 local_opencode() {
   [ -x "$OPENCODE_BIN" ] || return 1
-  # `opencode --version` imprime "opencode v2.0.18". No se puede usar
-  # tr -d '[:space:]' aqui: se llevaria por delante el espacio y el
-  # resultado seria "opencodev2.0.18".
+  # Preserve the space between the program name and its version.
   "$OPENCODE_BIN" --version 2>/dev/null \
     | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+[^[:space:]]*' \
     | head -n1 | sed 's/^v//'
@@ -108,7 +103,7 @@ local_openchamber() {
   "$OPENCHAMBER_BIN" --version 2>/dev/null | tr -d '[:space:]'
 }
 
-# --- logica ------------------------------------------------------------------
+# Upgrade decisions
 upgrade_opencode() {
   local cur lat
   cur="$(local_opencode)" || { say "opencode: no encontrado en $OPENCODE_BIN"; return 0; }
@@ -124,7 +119,7 @@ upgrade_opencode() {
     return 0
   fi
 
-  # Nunca hacia atras: "latest release" de GitHub va por v1.18.32.
+  # Never downgrade when the latest stable release trails prereleases.
   if [ "$(printf '%s\n%s\n' "$lat" "$cur" | sort -V | head -n1)" = "$lat" ] \
      && [ "$lat" != "$cur" ]; then
     say "opencode $cur (al dia; el tag mas alto sigue siendo v$lat)"
@@ -139,8 +134,7 @@ upgrade_opencode() {
 
   say "opencode $cur -> v$lat"
   [ "$CHECK_ONLY" -eq 1 ] && return 0
-  # Se pasa el target explicito: un `opencode upgrade` a secas seguiria el
-  # canal "latest" y podria devolver el binario a 1.x.
+  # Pass the explicit target to avoid falling back to an older release channel.
   "$OPENCODE_BIN" upgrade "v$lat" >/dev/null 2>&1 \
     && say "opencode actualizado a v$lat" \
     || warn "opencode: la actualizacion fallo; se mantiene v$cur"

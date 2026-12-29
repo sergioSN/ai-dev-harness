@@ -20,8 +20,8 @@
 # Uso:
 #   link.sh                # crea o refresca los enlaces
 #   link.sh --check        # solo informa, no toca nada
-#   link.sh --unlink       # quita SOLO los enlaces a este repo
-#   FORCE=1 link.sh        # pisa lo que haya, guardando copia antes
+#   link.sh --unlink       Remove only links pointing to this repository.
+#   FORCE=1 link.sh        Back up existing destinations before replacement.
 # ============================================================
 set -euo pipefail
 
@@ -46,7 +46,7 @@ warn() { printf '   ! %s\n' "$*" >&2; }
 ok()   { printf '   \033[32m✓\033[0m %s\n' "$*"; }
 bad()  { printf '   \033[31m✗\033[0m %s\n' "$*"; }
 
-# Destino real de un symlink, o el propio path si no lo es.
+# Resolve symlinks and leave other paths unchanged.
 destino() {
   if [ -L "$1" ]; then readlink -f "$1"; else printf '%s' "$1"; fi
 }

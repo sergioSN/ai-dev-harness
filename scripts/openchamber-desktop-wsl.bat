@@ -1,36 +1,23 @@
 @echo off
 setlocal enabledelayedexpansion
 rem ============================================================
-rem  OpenChamber Desktop + opencode WSL (modo external server)
+rem OpenChamber Desktop with an external WSL server
 rem  ----------------------------------------------------------
-rem  Lanza `openchamber serve` DENTRO de WSL y abre la app de
-rem  Desktop conectada a ese server. Asi el proxy corre en Linux
-rem  (realpath de Linux) y el historial de sesiones se ve dentro
-rem  de la propia ventana de Desktop, con toda la config de WSL
-rem  (skills, MCPs, tokens).
+rem Run the server inside WSL to use Linux paths, history and configuration.
 rem
-rem  La Desktop carga su UI empaquetada (openchamber-ui://app) con
-rem  el server de WSL como API: es el unico origen que el bridge de
-rem  escritorio (isLocalSender) considera local. NO usar
-rem  OPENCHAMBER_ELECTRON_LOAD_SERVER_UI=1: al cargar la UI remota
-rem  (http://localhost:3001) la Desktop rechaza comandos IPC como
-rem  desktop_ssh_*, desktop_get_installed_apps y check_for_updates
-rem  (se ven "[ipc] rejected ... from non-local origin").
+rem Load the bundled UI and use WSL for the API. The desktop bridge rejects
+rem IPC from a remote UI, so leave OPENCHAMBER_ELECTRON_LOAD_SERVER_UI unset.
 rem
-rem  Verificado con openchamber 2.0.2 (Desktop 2.0.2 + server 2.0.2).
-rem  El requisito no es una version concreta: es usar la UI empaquetada
-rem  y no la remota. Si un upgrade rompe el bridge, el sintoma sera el
-rem  "[ipc] rejected ... from non-local origin" de arriba.
+rem Tested with Desktop and server 2.0.2. Check the UI origin if IPC fails.
 rem
-rem  Si la Desktop ya esta abierta, la CIERRA primero (restart) para
-rem  que no se quede con su server de Windows (sin historial).
+rem Close any running desktop instance first so it releases the Windows server.
 rem
-rem  Requisitos (una sola vez, en WSL):
+rem One-time WSL prerequisites
 rem    npm i -g opencode-ai @openchamber/web
 rem ============================================================
 
 set DISTRO=Ubuntu
-rem PROJECT_DIR y OPENCHAMBER_PORT los sobrescribe el generador al instalar.
+rem The installer sets PROJECT_DIR and OPENCHAMBER_PORT.
 set PROJECT_DIR=/path/to/project
 set OPENCHAMBER_PORT=3001
 set OC_EXE=%LOCALAPPDATA%\Programs\@openchamberelectron\OpenChamber.exe
@@ -41,7 +28,7 @@ if not exist "%OC_EXE%" (
 )
 
 rem ----------------------------------------------------------
-rem [0/4] Cerrar la Desktop si ya esta abierta (restart limpio)
+rem [0/4] Close the running desktop instance.
 rem ----------------------------------------------------------
 tasklist /FI "IMAGENAME eq OpenChamber.exe" 2>nul | findstr /i "OpenChamber.exe" >nul
 if not errorlevel 1 goto :killit
@@ -63,13 +50,13 @@ echo       Desktop cerrada.
 
 :launch
 rem ----------------------------------------------------------
-rem [1/4] Lanzar el server de OpenChamber en WSL (background)
+rem [1/4] Start the WSL server in the background.
 rem ----------------------------------------------------------
 echo [1/4] Lanzando OpenChamber server en WSL (puerto %OPENCHAMBER_PORT%)...
 start "OpenChamber-WSL-Server" /b wsl.exe -d %DISTRO% -e bash -lc "OPENCODE_BINARY=$HOME/.opencode/bin/opencode OPENCHAMBER_OPENCODE_CWD=%PROJECT_DIR% openchamber serve --host 127.0.0.1 --port %OPENCHAMBER_PORT% > /tmp/openchamber-serve.log 2>&1"
 
 rem ----------------------------------------------------------
-rem [2/4] Esperar a que el server responda (probe /health)
+rem [2/4] Wait for a response from /health.
 rem ----------------------------------------------------------
 echo [2/4] Esperando al server...
 set /a tries=0
@@ -86,17 +73,16 @@ goto :cleanup
 :ready
 echo       Server listo.
 rem ----------------------------------------------------------
-rem [3/4] Arrancar la Desktop en modo external server (WSL)
+rem [3/4] Start Desktop in external server mode.
 rem ----------------------------------------------------------
 echo [3/4] Arrancando OpenChamber Desktop (modo WSL)...
-rem UI empaquetada (openchamber-ui://app) + server WSL como API.
-rem No usar OPENCHAMBER_ELECTRON_LOAD_SERVER_UI=1 (ver cabecera).
+rem Use the bundled UI with the WSL API as described above.
 set OPENCHAMBER_SKIP_LOCAL_SERVER=1
 set OPENCHAMBER_SERVER_URL=http://localhost:%OPENCHAMBER_PORT%
 start /wait "" "%OC_EXE%"
 
 rem ----------------------------------------------------------
-rem [4/4] Al cerrar la Desktop, detener el server de WSL
+rem [4/4] Stop the WSL server when Desktop closes.
 rem ----------------------------------------------------------
 :cleanup
 echo [4/4] Deteniendo el server de WSL...
