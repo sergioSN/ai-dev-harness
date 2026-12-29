@@ -1,8 +1,8 @@
-# ai-de-harness
+# ai-dev-harness
 
 [Español](README.es.md) · [Install](#install) · [Codex guide](docs/codex.md) · [Operating notes](NOTES.md)
 
-Share a development workflow across projects in **OpenCode**, **Codex locally** and **Codex Cloud**. This repository provides agent profiles, instructions and six skills for implementing and reviewing changes. It also includes OpenChamber launchers for OpenCode users.
+Use **ai-dev-harness** for AI-assisted development in OpenCode with optional OpenChamber launchers, local Codex and Codex Cloud. Recurring tasks can follow the same pinned workflow. The [rename plan](docs/plans/2026-12-29-identity-transition-plan.md) keeps the current repository URL in use.
 
 Choose the [OpenCode setup](#opencode-and-openchamber) or the [Codex adapter](#local-codex-and-codex-cloud). You can use either independently. Some agent instructions, script messages and historical project records are in Spanish. The guides below cover setup and troubleshooting in English.
 

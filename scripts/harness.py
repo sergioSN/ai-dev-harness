@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 sys.dont_write_bytecode = True
 from harness_profile import (
     AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide, codex_roles,
-    git, guide_url, managed_files, manifest_revision, profile_revision, read_files,
+    git, guide_suffix, managed_files, manifest_revision, profile_revision, read_files,
     resolve_revision, skill_files, verify_profile, write_files,
 )
 
@@ -118,9 +118,16 @@ def project_changes(project, current, target):
     changes = {LOCK_NAME: (lock, updated)}
     print(f"{LOCK_NAME}\n- {current}\n+ {target}")
     if GUIDE_LINK.search(policy):
-        url = guide_url(target)
-        changes["AGENTS.md"] = (policy, GUIDE_LINK.sub(url, policy))
-        print(f"AGENTS.md\n- {guide_url(current)}\n+ {url}")
+        old = guide_suffix(current)
+        new = guide_suffix(target)
+
+        def replace_guide(match):
+            url = match.group()
+            updated_url = url[:-len(old)] + new
+            print(f"AGENTS.md\n- {url}\n+ {updated_url}")
+            return updated_url
+
+        changes["AGENTS.md"] = (policy, GUIDE_LINK.sub(replace_guide, policy))
     return changes
 
 

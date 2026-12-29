@@ -1,4 +1,4 @@
-# ai-de-harness for local Codex and Codex Cloud
+# ai-dev-harness for local Codex and Codex Cloud
 
 <a name="ai-de-harness-en-codex-local-y-codex-cloud"></a>
 
@@ -53,10 +53,17 @@ Keep the project's domain rules, structure, real commands, data boundaries and p
 ```markdown
 ## Shared guide
 
-Use ai-de-harness at the revision pinned in `.harness-lock.json`. In Codex
+Use ai-dev-harness at the revision pinned in `.harness-lock.json`. In Codex
 Cloud, run its explicit startup check and read the shared guide before
 editing. Follow this file for project-specific instructions.
 ```
+
+Keep the current source until the [rename pilot](plans/2026-12-29-identity-transition-plan.md). Older installers require the original URL. Revision updates preserve each guide origin. This reader accepts exactly
+
+- `https://github.com/sergioSN/opencode-harness`
+- `https://github.com/sergioSN/ai-dev-harness`
+
+Revision updates keep Markdown delimiters, fragments and links to similarly named repositories intact. A harness guide must use the pinned commit and its historical path (`docs/codex-cloud.md` or `docs/codex.md`).
 
 Checking the `source` string alone cannot establish where a checkout came from. Obtain it through the authorized connector for the canonical repository or an approved copy of that source. Confirm that the full SHA matches the commit you reviewed.
 

@@ -1,4 +1,4 @@
-# ai-de-harness en Codex local y Codex Cloud
+# ai-dev-harness en Codex local y Codex Cloud
 
 [English](codex.md) · [Guía de uso](../README.es.md)
 
@@ -65,10 +65,17 @@ puntero corto. Ejemplo, antes de las reglas locales:
 ```markdown
 ## Guía compartida
 
-Usa ai-de-harness en el SHA de `.harness-lock.json`. En Codex Cloud,
+Usa ai-dev-harness en el SHA de `.harness-lock.json`. En Codex Cloud,
 ejecuta su comprobación explícita de arranque y lee la guía compartida
 antes de editar. Usa estas instrucciones para los detalles del proyecto.
 ```
+
+Conserva la fuente actual hasta el [piloto](plans/2026-12-29-identity-transition-plan.md). Los instaladores anteriores exigen la URL original. Al actualizar la revisión se conserva el origen de cada guía. Este lector acepta exactamente
+
+- `https://github.com/sergioSN/opencode-harness`
+- `https://github.com/sergioSN/ai-dev-harness`
+
+La actualización conserva delimitadores Markdown, fragmentos y enlaces a repositorios con nombres similares. La guía del arnés debe usar el commit fijado y la ruta de esa revisión (`docs/codex-cloud.md` o `docs/codex.md`).
 
 El campo `source` identifica la fuente canónica esperada, pero validar esa
 cadena no prueba que una copia fuera obtenida de allí. Verifica la procedencia

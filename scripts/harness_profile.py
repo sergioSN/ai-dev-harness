@@ -7,7 +7,8 @@ from subprocess import CalledProcessError, PIPE, check_output
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "https://github.com/sergioSN/opencode-harness"
+SOURCES = ("https://github.com/sergioSN/opencode-harness",
+           "https://github.com/sergioSN/ai-dev-harness")
 LOCK_NAME = ".harness-lock.json"
 SKILLS = ("ship-change", "tdd", "diagnosing-bugs", "codebase-design", "code-review", "verification")
 AGENTS = ("developer", "reviewer", "janitor")
@@ -15,7 +16,11 @@ BEGIN = b"<!-- BEGIN SHARED HARNESS RULES -->"
 END = b"<!-- END SHARED HARNESS RULES -->"
 # Capture candidate guide URLs, leaving fragments and sentence punctuation intact.
 GUIDE_LINK = re.compile(
-    re.escape(SOURCE) + r"/blob/[^()\s<>]+?/docs/codex(?:-[\w-]+)?\.md(?![\w/-]|\.\w)"
+    r"(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*://"
+    r"[^()\s<>\[\]|`*]+?/(?:opencode-harness|ai-dev-harness)(?:\.git)?(?=[/?#])"
+    r"[^()\s<>\[\]|`*]*/docs/codex(?:-[\w-]+)?\.md"
+    # Include unexpected suffixes for rejection, excluding prose and Markdown.
+    r"""(?:[^()\s<>\[\]|`*#]*[^()\s<>\[\]|`*#.,;:!'"_~])?""", re.IGNORECASE,
 )
 
 
@@ -54,7 +59,7 @@ def manifest_revision(data):
     if (
         not isinstance(manifest, dict)
         or set(manifest) != {"source", "revision"}
-        or manifest["source"] != SOURCE
+        or manifest["source"] not in SOURCES
     ):
         raise ValueError(f"{LOCK_NAME} debe fijar la fuente canónica y una revisión")
     return checked_sha(manifest["revision"])
@@ -73,20 +78,21 @@ def resolve_revision(project, revision=None):
     return pinned
 
 
-def guide_url(revision):
+def guide_suffix(revision):
     names = ("docs/codex.md", "docs/codex-cloud.md")
     paths = [path.as_posix() for path in read_files(revision, *names)]
     if len(paths) != 1 or paths[0] not in names:
         raise ValueError(f"guía de Codex ausente o ambigua en {revision}")
-    return f"{SOURCE}/blob/{revision}/{paths[0]}"
+    return f"/blob/{revision}/{paths[0]}"
 
 
 def check_guide(project, revision):
     policy = (project / "AGENTS.md").read_bytes().decode("utf-8")
     links = GUIDE_LINK.findall(policy)
     if links:
-        expected = guide_url(revision)
-        if any(link != expected for link in links):
+        suffix = guide_suffix(revision)
+        expected = tuple(source + suffix for source in SOURCES)
+        if any(link not in expected for link in links):
             raise ValueError(f"AGENTS.md apunta a otra guía. Se esperaba {expected}")
     return policy
 

@@ -104,6 +104,68 @@ class HarnessTests(unittest.TestCase):
     def update(self, *args, expected=0):
         return self.cli("update", "--project", ".", "--to", self.new, *args, expected=expected)
 
+    def test_rename_preserves_each_source_and_round_trips_the_legacy_pin(self):
+        self.legacy_project()
+        renamed = "https://github.com/sergioSN/ai-dev-harness"
+        self.lock.write_text(self.lock.read_text().replace(SOURCE, renamed))
+        original = self.rules.read_bytes()
+        self.rules.write_bytes(original + b"\n" + original.replace(SOURCE.encode(), renamed.encode()))
+        git(self.project, "commit", "-qam", "pilot")
+        before = snapshot(self.project)
+        kit = self.base / "pilot"
+        self.update("--prepare", kit)
+        patch = kit / "project.patch"
+        git(self.project, "apply", patch)
+        self.assertEqual(json.loads(self.lock.read_text()), {"source": renamed, "revision": self.new})
+        for source in (SOURCE, renamed):
+            self.assertIn(f"{source}/blob/{self.new}/docs/codex.md#inicio", self.rules.read_text())
+        self.cli("doctor", "--project", ".", "--home", kit / "profile")
+        self.install()
+        self.install("--verify")
+        git(self.project, "apply", "--reverse", patch)
+        self.assertEqual(snapshot(self.project), before)
+
+    def test_update_leaves_similar_repos_and_markdown_delimiters_intact(self):
+        self.legacy_project()
+        url = f"{SOURCE}/blob/{self.old}/docs/codex-cloud.md"
+        other = url.replace("opencode-harness", "opencode-harness-tools")
+        policy = (f"**{url}**. [{url}]({url}#old). <{url}>, `{url}`; "
+                  f"|{url}| _{url}_ ~~{url}~~ {other} [Other]({other})\n")
+        self.rules.write_text(policy)
+        git(self.project, "commit", "-qam", "markdown")
+        kit = self.base / "markdown"
+        self.update("--prepare", kit)
+        patch = kit / "project.patch"
+        git(self.project, "apply", patch)
+        expected = policy.replace(url, f"{SOURCE}/blob/{self.new}/docs/codex.md")
+        self.assertEqual(self.rules.read_text(), expected)
+        git(self.project, "apply", "--reverse", patch)
+        self.assertEqual(self.rules.read_text(), policy)
+
+    def test_malformed_guide_cannot_bypass_pin_validation(self):
+        self.install()
+        for path in ("tree/main", "blob", "blob/main", "blob//bad", "raw/main"):
+            with self.subTest(path=path):
+                self.rules.write_text(f"[Guide]({SOURCE}/{path}/docs/codex.md#intro)")
+                self.doctor(expected=1)
+
+    def test_rejects_modified_sources_and_guide_destinations(self):
+        self.install()
+        for source in (SOURCE, "https://github.com/sergioSN/ai-dev-harness"):
+            for bad in (source + ".git", source + "/", source + "?x", source + "#x",
+                        source.replace("https:", "http:"), source.replace("github.com", "github.com.evil"),
+                        source.replace("sergioSN", "other"), source.replace("github", "user@github")):
+                with self.subTest(bad=bad):
+                    self.rules.write_text("Use lock")
+                    self.lock.write_text(json.dumps({"source": bad, "revision": self.new}))
+                    self.doctor(expected=1)
+                    self.pin(self.new)
+                    self.rules.write_text(f"[Guide]({bad}/blob/{self.new}/docs/codex.md)")
+                    self.install("--verify", expected=1)
+            for suffix in ("?redirect", "/other", ".exe"):
+                self.rules.write_text(f"{source}/blob/{self.new}/docs/codex.md{suffix}")
+                self.doctor(expected=1)
+
     def test_update_previews_only_the_new_pin_and_guide_without_writing(self):
         self.legacy_project()
         before = snapshot(self.base)
