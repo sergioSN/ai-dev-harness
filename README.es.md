@@ -1,10 +1,8 @@
-# ai-de-harness
+# ai-dev-harness
 
 [English](README.md) · [Instalar](#instalar) · [Guía de Codex](docs/codex.es.md) · [Notas](NOTAS.md)
 
-Este repositorio reúne las reglas, los agentes y las guías que usamos para desarrollar
-y revisar cambios con OpenCode y Codex. Puedes trabajar con Codex en local o en
-Codex Cloud. Si usas OpenCode, también encontrarás lanzadores para OpenChamber.
+Usa **ai-dev-harness** para desarrollar con IA en OpenCode con lanzadores opcionales de OpenChamber, Codex local y Codex Cloud. Las rutinas pueden seguir el mismo flujo con una revisión fija. El [plan de transición](docs/plans/2026-12-29-identity-transition-plan.md) mantiene la URL actual.
 
 ## Cómo se trabaja con el arnés
 
