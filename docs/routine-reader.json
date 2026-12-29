@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "routine": {
+    "project_id": "demo", "mode": "inspect",
+    "allow": {"read": ["git/commit", "git/tree"]}, "exclude": [],
+    "budget_cents": 0, "spent_cents": 0, "max_retries": 0, "retries": 0, "stop": false
+  },
+  "project": {
+    "project_id": "demo", "mode": "inspect",
+    "allow": {"read": ["git/commit", "git/tree"]}, "exclude": [],
+    "budget_cents": 0, "spent_cents": 0, "max_retries": 0, "retries": 0, "stop": false
+  }
+}
