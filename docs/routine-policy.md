@@ -72,3 +72,5 @@ revocation, stale state, an uncertain previous outcome or an unmapped
 resource. Include outstanding reservations and failed attempts, reserve
 atomically before acting and reconcile across restarts. Replaying identical
 input gives the same answer without consuming any budget.
+
+[Inspect a private Git snapshot offline](routine-reader.md)

@@ -75,3 +75,5 @@ ante revocación, estado obsoleto, resultado anterior incierto o recurso sin
 correspondencia. Debe incluir reservas pendientes e intentos fallidos,
 reservar de forma atómica antes de actuar y conciliar tras reinicios.
 Repetir la misma entrada devuelve el mismo resultado sin consumir presupuesto.
+
+[Inspeccionar una copia Git privada sin conexión](routine-reader.es.md)
