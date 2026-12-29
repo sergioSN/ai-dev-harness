@@ -23,6 +23,7 @@ En Codex local y Cloud puedes pedir «Usa la skill `ship-change` para este cambi
 | Comando `/ship` de OpenCode | [commands/ship.md](commands/ship.md) |
 | Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
 | Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
+| Política de rutinas sin conexión | [Evaluar una acción propuesta](docs/routine-policy.es.md) |
 | Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex local y Codex Cloud](docs/codex.es.md) |
 
 ### Agentes de OpenCode y Codex
