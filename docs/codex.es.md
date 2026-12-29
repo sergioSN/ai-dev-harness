@@ -173,13 +173,6 @@ python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
   de alcance, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
   en el cliente antes de delegar.
 
-El código de salida es cero si pasan las comprobaciones solicitadas. Una lista
-aportada sólo confirma nombres. La verificación en disco tampoco demuestra
-que el cliente haya leído las reglas. Para comprobar los cinco enlaces y los
-recursos comunes de OpenCode, añade `--client opencode`. Se respeta
-`OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
-`$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
-
 ### Informes sin conexión para rutinas
 
 Ejecuta `python3 scripts/harness.py doctor --project "$PROYECTO" --json`.
@@ -196,6 +189,28 @@ fallidas. Omite la opción para consultar rutas y errores locales.
   puede leerse en un perfil verificado. Una lista vacía no recomienda acciones.
 - `activation` queda en unknown. Demostrar uso exige evidencia independiente
   de la sesión. El comando no ejecuta evaluaciones de comportamiento.
+
+Usa `--strict` para exigir `--visible-skills` y `--visible-agents` cuando
+correspondan. En revisiones sin perfiles de agentes basta la lista de skills.
+Una lista omitida queda en unknown. Una vacía o parcial falla en ambos modos.
+`visibility_evidence` registra `provided_list` o `none` para cada catálogo.
+El comando no demuestra descubrimiento nativo.
+
+`errors` queda vacío si todo pasa. Los códigos estables de fallo omiten rutas
+y mensajes de excepción.
+
+- `pin_invalid`, `git_objects`, `guide_invalid` y `profile_invalid` identifican
+  la etapa de validación fallida.
+- `skills_required` y `agents_required` indican listas omitidas en modo estricto.
+- `skills_missing` y `agents_missing` indican listas incompletas.
+- `tool_missing` indica que falta al menos un ejecutable.
+
+El código de salida es cero si pasan las comprobaciones solicitadas. Una lista
+aportada sólo confirma nombres. La verificación en disco tampoco demuestra
+que el cliente haya leído las reglas. Para comprobar los cinco enlaces y los
+recursos comunes de OpenCode, añade `--client opencode`. Se respeta
+`OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
+`$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
 
 ## Actualizaciones y alcance
 

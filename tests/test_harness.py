@@ -408,6 +408,53 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("tdd/tests.md", self.doctor(expected=1))
         self.assertTrue(helper.is_symlink())
 
+    def test_strict_requires_only_applicable_catalogs(self):
+        self.install()
+        skills = "ship-change,tdd,diagnosing-bugs,codebase-design,code-review,verification"
+        agents = "developer,reviewer,janitor"
+        default = json.loads(self.doctor("--json"))
+        self.assertEqual(default["errors"], [])
+        self.assertEqual(default["visibility_evidence"], {"agents": "none", "skills": "none"})
+        absent = json.loads(self.doctor("--json", "--strict", expected=1))
+        self.assertEqual(absent["errors"], ["skills_required", "agents_required"])
+        self.assertEqual(absent["visibility"]["skills"], "unknown")
+        self.assertEqual(absent["manual_fallback"], [])
+        self.assertIn("--visible-agents", self.doctor("--strict", "--visible-skills", skills, expected=1))
+        for observed in ("", "tdd"):
+            result = json.loads(self.doctor("--json", "--strict", "--visible-skills", observed,
+                                            "--visible-agents", agents, expected=1))
+            self.assertEqual(result["errors"], ["skills_missing"])
+            self.assertEqual(result["visibility_evidence"]["skills"], "provided_list")
+            self.assertEqual(result["visibility"]["skills"], "missing")
+        result = json.loads(self.doctor("--json", "--strict", "--visible-skills", skills,
+                                        "--visible-agents", agents))
+        self.assertEqual(result["visibility_evidence"]["agents"], "provided_list")
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["activation"], "unknown")
+        self.pin(self.old)
+        git(self.repo, "switch", "-q", "--detach", self.old)
+        self.home = self.base / "legacy"
+        self.home.mkdir()
+        self.install()
+        legacy = json.loads(self.doctor("--strict", "--visible-skills", skills, "--json"))
+        self.assertEqual(legacy["visibility"]["agents"], "not_applicable")
+
+    def test_json_reports_sanitized_failure_stages(self):
+        self.install()
+        self.pin("private-invalid")
+        self.assertEqual(json.loads(self.doctor("--json", expected=1))["errors"], ["pin_invalid"])
+        self.pin("0" * 40)
+        self.assertEqual(json.loads(self.doctor("--json", expected=1))["errors"], ["git_objects"])
+        self.pin(self.old)
+        self.rules.write_text(f"{SOURCE}/blob/{self.new}/docs/codex.md")
+        self.assertEqual(json.loads(self.doctor("--json", expected=1))["errors"], ["guide_invalid"])
+        self.rules.write_text("Use lock")
+        result = json.loads(self.doctor("--json", "--visible-skills", "", "--require",
+                                        "private-missing-tool", expected=1))
+        self.assertEqual(result["errors"], ["skills_missing", "tool_missing", "profile_invalid"])
+        self.assertNotIn(str(self.base), str(result))
+        self.assertNotIn("private", str(result))
+
     def test_json_separates_visibility_from_activation(self):
         self.install()
         before = snapshot(self.base)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Diagnóstico y actualización asistida del arnés. Guía en docs/codex.md."""
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from difflib import unified_diff
 from io import StringIO
 import json
@@ -63,12 +64,22 @@ def check_opencode(revision, config, emit):
     return len(files)
 
 
+@contextmanager
+def diagnostic_stage(report, code):
+    try:
+        yield
+    except (CalledProcessError, OSError, ValueError, RuntimeError) as error:
+        report["errors"].append("git_objects" if isinstance(error, CalledProcessError) else code)
+        raise
+
+
 def doctor(args):
     report = {
         "schema_version": 1, "client": args.client, "status": "failed",
         "revision": None, "installation": "unknown", "activation": "unknown",
         "visibility": {"skills": "unknown", "agents": "unknown"},
-        "manual_fallback": [], "missing_tools": 0,
+        "manual_fallback": [], "missing_tools": 0, "errors": [],
+        "visibility_evidence": {"skills": "none", "agents": "none"},
     }
     try:
         diagnose(args, report, (lambda message: None) if args.json else print)
@@ -83,16 +94,20 @@ def doctor(args):
 
 
 def diagnose(args, report, emit):
-    revision = resolve_revision(args.project, args.revision)
+    with diagnostic_stage(report, "pin_invalid"):
+        revision = resolve_revision(args.project, args.revision)
     report["revision"] = revision
     emit(f"Revisión solicitada: {revision}")
-    emit(f"Checkout de la herramienta: {git('rev-parse', 'HEAD').decode().strip()}")
-    check_commit(revision)
+    with diagnostic_stage(report, "git_objects"):
+        emit(f"Checkout de la herramienta: {git('rev-parse', 'HEAD').decode().strip()}")
+        check_commit(revision)
     if args.project is not None:
         emit(f"Reglas del proyecto: {args.project.resolve() / 'AGENTS.md'}")
-        check_guide(args.project, revision)
+        with diagnostic_stage(report, "guide_invalid"):
+            check_guide(args.project, revision)
 
-    home = (args.home or Path.home()).resolve(strict=True)
+    with diagnostic_stage(report, "profile_invalid"):
+        home = (args.home or Path.home()).resolve(strict=True)
     if args.client == "opencode":
         config = home / ".config/opencode"
         if not args.home and os.environ.get("OPENCODE_CONFIG_DIR"):
@@ -102,7 +117,8 @@ def diagnose(args, report, emit):
     else:
         config = home / ".codex"
         skills = home / ".agents/skills"
-        roles = codex_roles(revision)
+        with diagnostic_stage(report, "git_objects"):
+            roles = codex_roles(revision)
     emit(f"Reglas comunes: {config / 'AGENTS.md'}")
     emit(f"Skills de la revisión: {', '.join(SKILLS)}")
     emit(f"Agentes de la revisión: {', '.join(roles) or 'sin perfiles TOML'}")
@@ -113,6 +129,14 @@ def diagnose(args, report, emit):
     visibility["agents"], _, agent_issues = check_catalog(
         "agente", roles, args.visible_agents, emit)
     issues.extend(agent_issues)
+    for catalog, state in visibility.items():
+        if state in ("visible", "missing"):
+            report["visibility_evidence"][catalog] = "provided_list"
+        if state == "missing":
+            report["errors"].append(f"{catalog}_missing")
+        elif state == "unknown" and args.strict:
+            report["errors"].append(f"{catalog}_required")
+            issues.append(f"Falta --visible-{catalog} en modo estricto")
     for tool in args.require:
         location = shutil.which(tool)
         if location:
@@ -120,6 +144,8 @@ def diagnose(args, report, emit):
         else:
             report["missing_tools"] += 1
             issues.append(f"falta el ejecutable {tool} en PATH")
+    if report["missing_tools"]:
+        report["errors"].append("tool_missing")
     try:
         if args.client == "opencode":
             count = check_opencode(revision, config, emit)
@@ -129,7 +155,11 @@ def diagnose(args, report, emit):
         report["installation"] = "verified"
         report["manual_fallback"] = missing
         emit(f"Perfil verificado en disco: {count} ficheros de {revision}")
-    except (OSError, ValueError) as error:
+    except CalledProcessError:
+        report["errors"].append("git_objects")
+        raise
+    except (OSError, ValueError, RuntimeError) as error:
+        report["errors"].append("profile_invalid")
         report["installation"] = "failed"
         issues.append(str(error))
     if issues:
@@ -270,6 +300,8 @@ def main():
     check.add_argument("--visible-skills", help="skills observadas en la sesión, separadas por comas")
     check.add_argument("--visible-agents", help="agentes observados en la sesión, separados por comas")
     check.add_argument("--json", action="store_true", help="emitir diagnóstico JSON v1")
+    check.add_argument("--strict", action="store_true",
+                       help="exigir listas de visibilidad para todos los catálogos aplicables")
     check.set_defaults(run=doctor)
     change = commands.add_parser("update", help="previsualizar el cambio de revisión")
     change.add_argument("--project", type=Path, required=True, help="raíz del proyecto")
