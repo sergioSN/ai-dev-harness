@@ -30,7 +30,7 @@ from fnmatch import fnmatchcase
 import json
 import sys
 
-# id en el catalogo -> (etiqueta legible, excepciones de shell que necesita)
+# Catalog ID maps to a label and the required shell exceptions.
 DIFF = "git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv"
 ESPERADO = {
     "reviewer": ("reviewer", [DIFF, DIFF + " --cached"]),
@@ -94,7 +94,7 @@ def main():
         agente = por_id.get(ident)
 
         if agente is None:
-            # Lo canta ya el bucle del catalogo de check.sh; no duplicamos.
+            # The catalog check already reports missing agents.
             continue
 
         perms = agente.get("permissions")
@@ -119,14 +119,14 @@ def main():
                 print(f"BAD|reviewer: {error}")
                 fallos += 1
 
-        # 1. Que no pueda escribir ficheros.
+        # Check that file writes are denied.
         if indice(perms, "edit", "*", "deny") is None:
             print("BAD|%s NO tiene `edit` denegado: podría escribir en lo que"
                   % etiqueta)
             print("HINT|controla. En agents/%s.md, permissions:" % etiqueta)
             fallos += 1
 
-        # 2. Deny general de shell, y su posición.
+        # Locate the blanket shell denial.
         dshell = indice(perms, "shell", "*", "deny")
         if dshell is None:
             print("BAD|%s: no hay deny general de shell; podría ejecutar órdenes no"
@@ -134,7 +134,7 @@ def main():
             print("HINT|permitidas además de sus excepciones explícitas.")
             fallos += 1
 
-        # 3. Cada excepción que necesita, y que vaya DESPUÉS del deny.
+        # Each required exception must appear after the denial.
         for recurso in excepciones:
             aallow = indice(perms, "shell", recurso, "allow")
             if aallow is None:

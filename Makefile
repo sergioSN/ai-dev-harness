@@ -1,12 +1,10 @@
 # ============================================================
-#  opencode-harness — el arnés de opencode, y OpenChamber encima
+# OpenCode configuration and OpenChamber launchers
 # ------------------------------------------------------------
-#  make setup        enlaza la config, instala CLIs locales y comprueba
-#  make check        estado real de todo el stack
-#  make opencode / opencode-web / openchamber-*   lanzadores
+# make setup links the configuration, installs local tools and checks the stack.
+# make check inspects the running service. See make help for launchers.
 #
-#  Los lanzadores necesitan PROJECT=: aquí "el directorio actual"
-#  sería este repo, que no es un proyecto de opencode.
+# Pass PROJECT explicitly so launchers open the intended repository.
 # ============================================================
 
 SHELL := /bin/bash
@@ -16,24 +14,20 @@ REPO        := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 OC_DIR      ?= $(HOME)/.config/opencode
 NPM_PREFIX  ?= $(HOME)/.local
 
-# `npm` a secas es el de Hermes y sus globales se van a /usr/local, que es
-# justo el duplicado que hubo que arreglar con openchamber. Con --prefix la
-# instalación cae en ~/.local, que ya está en el PATH.
+# Pin the npm prefix to avoid installing a second global copy outside the user PATH.
 NPM := npm --prefix $(NPM_PREFIX)
 
-# El PATH no interactivo de WSL no trae ~/.local/bin; sin esto, make no ve ni
-# gh ni los binarios que instala este repo.
+# Non-interactive WSL shells may omit the user binaries, including gh.
 export PATH := $(HOME)/.opencode/bin:$(NPM_PREFIX)/bin:/usr/local/bin:/usr/bin:/bin
 
-# Proyecto al que apuntan los lanzadores. Obligatorio en todos ellos.
+# All launchers require a project directory.
 PROJECT ?=
 
-# Puertos: OpenChamber ya usaba el 3001, así que opencode serve va al 4096.
-# Chocarlos daría un error de EADDRINUSE que no dice de quién es el puerto.
+# Use distinct ports to avoid EADDRINUSE when both servers run.
 OPENCHAMBER_PORT ?= 3001
 OPENCODE_PORT    ?= 4096
 
-# El upgrade automático se puede desactivar con SKIP_UPGRADE=1.
+# Set SKIP_UPGRADE=1 to disable automatic upgrades.
 UPGRADE_SH = bash "$(REPO)/scripts/upgrade.sh"
 
 ifneq ($(SKIP_UPGRADE),1)
@@ -42,7 +36,7 @@ else
 DO_UPGRADE = @:
 endif
 
-# Guarda común de los cuatro lanzadores. $@ es el target que la invoca.
+# Shared launcher guard. $@ names the calling target.
 CHECK_PROJECT = @test -n "$(PROJECT)" || { \
 	echo "❌ Falta PROJECT. Uso: make $@ PROJECT=/ruta/al/proyecto"; \
 	exit 1; \
@@ -58,7 +52,7 @@ CHECK_PROJECT = @test -n "$(PROJECT)" || { \
         openchamber-desktop openchamber-web desktop web \
         stop status upgrade clean sync-sessions
 
-## ------------------------------------------------------------- ayuda
+# Help
 help: ## Muestra esta ayuda
 	@echo ""
 	@echo "  opencode-harness — configuración global de opencode + lanzadores"
@@ -77,7 +71,7 @@ help: ## Muestra esta ayuda
 	@echo "  SKIP_UPGRADE=1 desactiva el chequeo de actualizaciones."
 	@echo ""
 
-## ---------------------------------------------------------- enlaces
+# Links
 link: ## Enlaza opencode.jsonc, AGENTS.md, agents/, skills/ y commands/
 	@bash $(REPO)/scripts/link.sh
 
@@ -87,12 +81,10 @@ unlink: ## Quita los enlaces (solo los que apunten a este repo)
 check: ## Estado real de todo, verificado con el propio opencode
 	@bash $(REPO)/scripts/check.sh
 
-# Los Makefiles de los proyectos apuntaban al repo viejo por ruta:
+# Older project Makefiles locate the launcher by path.
 #   OPENCHAMBER_COMMON ?= $(HOME)/projects/_openchamber
 #   OPENCHAMBER_LAUNCHER = $(OPENCHAMBER_COMMON)/scripts/openchamber-desktop-wsl.sh
-# Es lo UNICO que necesitan de aqui, asi que un symlink en la ruta vieja los
-# deja funcionando sin editar un solo Makefile. Es un parche: lo definitivo es
-# cambiar OPENCHAMBER_COMMON en cada proyecto.
+# Keep a compatibility symlink until each project updates OPENCHAMBER_COMMON.
 compat: ## Symlink en la ruta vieja, para los Makefiles que aun no han migrado
 	@old=$(HOME)/projects/_openchamber; \
 	if [ -e "$$old" ] && [ ! -L "$$old" ]; then \
@@ -152,18 +144,14 @@ codegraph-snippet: ## Imprime el config que codegraph escribiría, sin escribir 
 	  || { echo "codegraph no está instalado: make codegraph"; exit 1; }
 	@codegraph install --print-config opencode
 
-## ------------------------------------------- lanzadores de opencode
-# El TUI no es un subcomando: es `opencode` a secas, con el directorio
-# como argumento posicional. Sí existe `opencode mini` para la versión
-# mínima, y `opencode serve` para el servidor (que es el de la web).
+# OpenCode takes the project directory as a positional argument for its TUI.
+# The mini and serve subcommands start the minimal UI and server respectively.
 opencode: ## Abre el TUI de opencode sobre PROJECT
 	$(CHECK_PROJECT)
 	@$(MAKE) --no-print-directory opencode-tui PROJECT="$(PROJECT)"
 
-# El TUI necesita un target propio porque `make` ejecuta cada receta en su
-# propia shell: abrir el TUI en la del padre, y luego cerrarlo, mataba el
-# proceso. Con un target intermedio, el TUI se queda con la terminal.
-# (Sin la marca ## a proposito: no es un target de uso, no debe salir en help.)
+# A separate recipe keeps the terminal attached to the TUI.
+# Omit the help marker because this target is internal.
 .PHONY: opencode-tui
 opencode-tui:
 	@opencode "$(PROJECT)"
@@ -174,7 +162,7 @@ opencode-web: ## Sirve la web de opencode sobre PROJECT (pide contraseña)
 	@bash $(REPO)/scripts/opencode-serve.sh start \
 		"$(PROJECT)" "$(OPENCODE_PORT)"
 
-## ------------------------------------------- lanzadores de OpenChamber
+# OpenChamber launchers
 openchamber-desktop: ## Abre OpenChamber Desktop (ventana nativa) sobre PROJECT
 	$(CHECK_PROJECT)
 	@echo "⚡ OpenChamber Desktop sobre $(PROJECT)"
@@ -191,13 +179,11 @@ openchamber-web: ## Sirve la UI web de OpenChamber sobre PROJECT
 		OPENCHAMBER_OPENCODE_CWD="$(PROJECT)" \
 		openchamber serve --host 127.0.0.1 --port $(OPENCHAMBER_PORT)
 
-# Alias. El repo se llamaba _openchamber antes de la fusión y su README
-# documentaba `desktop` y `web`; se dejan vivos para no romper a quien lo
-# tenga muscle memory o copiado en un README.
+# Keep the desktop and web aliases for existing callers.
 desktop: openchamber-desktop ## Alias de openchamber-desktop
 web: openchamber-web ## Alias de openchamber-web
 
-## ------------------------------------------------------------- resto
+# Maintenance
 setup: link compat codegraph ## Enlaza e instala lo necesario
 	@$(MAKE) --no-print-directory check
 

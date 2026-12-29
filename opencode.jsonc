@@ -1,40 +1,31 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  // Este fichero es la configuración global de opencode y está enlazado desde
-  // el repo _opencode-global. Edítalo aquí, no en ~/.config/opencode/.
+  // Edit the tracked file here. The global profile links to it.
   //
-  // OJO al editar: los plugins y los MCP también se pueden tocar con
-  // `opencode plugin add` / `opencode mcp add`, pero esas órdenes reescriben el
-  // fichero entero desde el JSON parseado y se llevan por delante todos estos
-  // comentarios. Si necesitas añadir algo, decláralo aquí a mano.
+  // Adding plugins or MCP servers through the CLI rewrites the JSON and
+  // drops comments. Update these declarations directly to preserve them.
 
   // ---------------------------------------------------------------- plugins
   //
-  // Clave `plugins` en plural: así es en V2. En V1 era `plugin` en singular, y
-  // el doc de migración dice literalmente "Rename `plugin` to `plugins`".
-  // `opencode debug config` confirma que V2 lee y conserva esta clave.
+  // OpenCode v2 expects the plural plugins key. Check it with opencode debug config.
   //
-  // Las skills locales viven en `skills/`, enlazado a
-  // ~/.config/opencode/skills. OpenCode V2 las descubre automáticamente.
+  // OpenCode discovers local skills through the linked skills directory.
   "plugins": [
     "@openchamber/opencode-claude@1.4.1"
   ],
 
   // -------------------------------------------------------------------- mcp
   //
-  // En V2 los servidores cuelgan de `mcp.servers` (no directamente de `mcp`),
-  // y se desactivan con `disabled`, no con `enabled`.
+  // OpenCode v2 reads mcp.servers and uses disabled to turn a server off.
   "mcp": {
     "servers": {
-      // Context7, servidor REMOTO oficial. No hay nada que instalar: opencode
-      // gestiona el OAuth solo. El binario `context7-mcp` que hay en
-      // ~/.local/bin (npm @upstash/context7-mcp) es la vía antigua y queda
-      // sin usar.
+      // OpenCode handles OAuth for the remote Context7 server.
+      // The older local CLI is unnecessary.
       //
-      // Con API key de context7.com el rate limit sube bastante más:
+      // For higher rate limits, set the environment variable below
       //   export CONTEXT7_API_KEY=...
-      // y descomenta el bloque "headers".
+      // and uncomment the headers entry.
       "context7": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
@@ -42,21 +33,11 @@
         //,"headers": { "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}" }
       },
 
-      // CodeGraph (colbymchenry/codegraph): grafo de conocimiento del código,
-      // 100% local, en SQLite. Sin API keys y sin sacar datos de la máquina.
+      // CodeGraph indexes code locally in SQLite without API keys.
       //
-      // NO se ejecuta `codegraph install`, por dos motivos:
-      //
-      //  1. Ese comando escribe en ~/.config/opencode/opencode.jsonc, que aquí
-      //     es un symlink a este repo, y podría sustituir el enlace por un
-      //     fichero normal, dejando la configuración fuera de git sin decir
-      //     nada.
-      //
-      //  2. Su propio snippet sigue en formato V1: cuelga de `mcp` en vez de
-      //     `mcp.servers` y usa `enabled: true` en vez de `disabled`. V2 no lo
-      //     entendería. Se comprueba con: make codegraph-snippet
-      //
-      // Por defecto expone un único tool, `codegraph_explore`. Para más:
+      // Avoid codegraph install. It may replace the tracked configuration symlink.
+      // Its older snippet uses the v1 MCP layout. Inspect it with make codegraph-snippet.
+      // Only codegraph_explore is exposed by default. To enable more tools use
       //   export CODEGRAPH_MCP_TOOLS=explore,node,search,callers
       "codegraph": {
         "type": "local",

@@ -2,21 +2,17 @@
 #
 # openchamber-desktop-wsl.sh
 # ============================================================
-# Genera (e instala) el lanzador .bat de OpenChamber Desktop en
-# modo "external server" conectado al server de OpenChamber que
-# corre dentro de WSL. Tras generarlo, lo ejecuta.
+# Generate and run the Windows launcher against an external WSL server.
 #
-# Uso:
-#   make openchamber-desktop                 # genera, instala y lanza
+# Usage
+#   make openchamber-desktop                 # Generate, install and launch.
 #   make openchamber-desktop OPENCHAMBER_DESKTOP_PORT=4000
 #   OPENCHAMBER_PROJECT_DIR=/ruta/al/proyecto ./openchamber-desktop-wsl.sh
 #
-# El proyecto es el directorio desde el que se invoca (pwd). Se puede
-# forzar con OPENCHAMBER_PROJECT_DIR, que es lo que hace el Makefile de
-# este repo para lanzar un proyecto que no es el directorio actual.
+# The current directory is the default project. The Makefile can override
+# it with OPENCHAMBER_PROJECT_DIR.
 #
-# Requiere: `openchamber` (npm i -g @openchamber/web) en WSL y
-# OpenChamber Desktop instalado en Windows.
+# Requires OpenChamber Web in WSL and OpenChamber Desktop on Windows.
 # ============================================================
 set -euo pipefail
 
@@ -53,18 +49,14 @@ if [ ! -f "$TEMPLATE" ]; then
   exit 1
 fi
 
-# Mantiene opencode y openchamber al dia antes de arrancar la Desktop.
-# Se hace aqui, y no en el Makefile, para que tambien aplique cuando el
-# launcher se invoca desde el Makefile de un proyecto. upgrade.sh siempre
-# sale con 0: sin red o sin permiso, el arranque continua igual.
-# SKIP_UPGRADE=1 lo desactiva.
+# Run the update check here so project launchers also use it. Failures
+# must not prevent startup. Set SKIP_UPGRADE=1 to skip the check.
 if [ "${SKIP_UPGRADE:-0}" != "1" ] && [ -f "${SCRIPT_DIR}/upgrade.sh" ]; then
   bash "${SCRIPT_DIR}/upgrade.sh" || true
 fi
 
 mkdir -p "$BIN_DIR"
-# Normaliza a LF, sustituye y vuelve a CRLF (el sed deja LF en las líneas
-# modificadas, así que sin normalizar habría mezcla CRLF/LF).
+# Normalize before substitution and restore CRLF for the entire batch file.
 tr -d '\r' < "$TEMPLATE" \
   | sed -e "s#^set DISTRO=.*#set DISTRO=${DISTRO}#" \
          -e "s#^set PROJECT_DIR=.*#set PROJECT_DIR=${PROJECT_DIR}#" \
@@ -77,8 +69,5 @@ echo ""
 echo "⚡ Abriendo OpenChamber Desktop (modo WSL)..."
 echo "   Al cerrar la Desktop, el .bat detiene el server de WSL."
 echo ""
-# cmd.exe no admite rutas UNC como directorio actual. El proceso bash
-# está en WSL (/home/...), que Windows traduce a \\wsl.localhost\... ;
-# al invocar cmd.exe hereda ese cwd y falla. Cambiamos a un directorio
-# de Windows válido (C:\Users\<usuario>) antes de lanzar.
+# Switch to a Windows directory because cmd.exe cannot use a UNC working directory.
 ( cd "$WIN_HOME" && cmd.exe /c start "" "$BAT_WIN" )

@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
 # ============================================================
-# check.sh — diagnóstico del estado real
+# Inspect the running OpenCode service.
 # ------------------------------------------------------------
-# Notrusta en parsear el JSON a mano: pregunta al propio
-# opencode, que es quien lee la config de verdad. Si
-# `opencode debug config` no escupe un JSON, el config está
-# mal formado y todo lo demás da igual.
+# OpenCode parses the configuration. If its debug output is invalid JSON,
+# fix the configuration before interpreting downstream checks.
 # ============================================================
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OC_DIR="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
 
-# El PATH no interactivo de WSL no trae ~/.local/bin, y fue
-# exactamente lo que escondió el launcher de openchamber.
+# Include user-installed launchers in non-interactive WSL shells.
 export PATH="$HOME/.opencode/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 
 h()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -24,7 +21,7 @@ warn_(){ printf '   \033[33m!\033[0m %s\n' "$*"; }
 fallos=0
 fallar(){ fallos=$((fallos+1)); }
 
-# ------------------------------------------------------------- 1. enlaces
+# 1. Links
 h "1. Enlaces con $OC_DIR"
 bash "$REPO_DIR/scripts/link.sh" --check || fallar
 
@@ -36,7 +33,7 @@ if ! config_json="$(opencode debug config 2>&1)"; then
   fallar
 elif echo "$config_json" | grep -q '"type": *"document"'; then
   ok "opencode.jsonc válido y legible"
-  # ¿está el symlink vivo, o lo sustituyó alguien?
+  # Check whether the CLI replaced the symlink.
   if [ -L "$OC_DIR/opencode.jsonc" ] && \
      [ "$(readlink -f "$OC_DIR/opencode.jsonc")" = "$REPO_DIR/opencode.jsonc" ]; then
     ok "sigue siendo un symlink a este repo"
@@ -55,34 +52,23 @@ else
   fallar
 fi
 
-# `opencode mcp list`, `opencode plugin list` y `opencode debug agents` no leen
-# el disco: preguntan al service en background, que puede seguir con la config
-# de antes. Sin recargar, dan falsos negativos ("No MCP servers configured") y
-# hacen pensar que la config está mal cuando lo que está es el service desfasado.
+# Catalog queries read a service snapshot. Stale results can hide agents,
+# plugins and MCP servers that are already configured on disk.
 #
-# Y `opencode reload` solo recarga un service VIVO, que no es lo mismo que
-# tenerlo al día: si el service está muerto, o si arrancó antes de que existiera
-# lo que estamos mirando, sigue sirviendo su snapshot viejo. La firma es que el
-# catálogo de agents viene con los 4+3 de fábrica y sin los globales, y el
-# `mcp list` dice que no hay servidores. En ese caso hay que matarlo para que la
-# CLI lo levante otra vez ya con la config buena.
+# Reload requires a running service. If only built-in agents appear and
+# the server list is empty, restart the service to refresh its snapshot.
 echo
 say "asegurándome de que el service tiene la config actual..."
 opencode reload >/dev/null 2>&1 || warn_ "\`opencode reload\` falló"
-# El service se levanta por demanda y tarda un par de segundos en cargar la
-# config global. Sin esta espera, la primera consulta le llega mientras
-# todavía arranca, devuelve el catalogo vacio, y el script se diagnosticaria
-# a sí mismo como "service desfasado" cuando lo único que pasa es que tiene
-# prisa.
+# Wait for the on-demand service to load global configuration before
+# treating an empty catalog as evidence of a stale snapshot.
 sleep 3
 
 ve_globales() {
   opencode debug agents 2>/dev/null | grep -c '"id": "developer"'
 }
 
-# Mata el service y espera a que la CLI lo levante ya con la config buena.
-# No basta con dormir una vez y reintentar: el arranque tarda, y durante esa
-# ventana cada `opencode debug` responde a medias.
+# After stopping the service, poll until the CLI sees a complete catalog.
 reiniciar_service() {
   pkill -f 'opencode serve --service' >/dev/null 2>&1 || true
   sleep 2
@@ -125,8 +111,7 @@ done
 echo
 say "opencode mcp list dice:"
 
-# Tras el reload los MCP aparecen como "pending" mientras conectan. Es
-# transitorio, así que se espera un poco en vez de reportarlo.
+# Connections may briefly remain pending after reload.
 mcp_out=""
 for _ in 1 2 3 4; do
   mcp_out="$(opencode mcp list 2>&1)"
@@ -135,9 +120,7 @@ for _ in 1 2 3 4; do
 done
 echo "$mcp_out" | sed -n '1,15p' | sed 's/^/     /'
 
-# Declarado no es lo mismo que conectado. Un MCP en failed es un problema real
-# (binario que falta, PORT mal, server que no arranca) y no debe pasar por
-# bueno solo por estar escrito en la config.
+# Report failed connections even if the server appears in the configuration.
 if echo "$mcp_out" | grep -q 'failed'; then
   bad "algún MCP no conecta"
   echo "$mcp_out" | grep 'failed' | sed 's/^/     /'
@@ -146,7 +129,7 @@ else
   ok "ningún MCP en failed"
 fi
 
-# ------------------------------------------------------------ 4. binarios
+# 4. Executables
 h "4. Binarios"
 if command -v codegraph >/dev/null 2>&1; then
   ok "codegraph -> $(command -v codegraph)"
@@ -167,7 +150,7 @@ case ":$PATH:" in
   *) warn_ "~/.opencode/bin no está en el PATH" ;;
 esac
 
-# -------------------------------------------------------------- 5. agentes
+# 5. Agents
 h "5. Agents globales"
 agents_json="$(opencode debug agents 2>/dev/null)"
 n_agents=$(printf '%s' "$agents_json" | grep -c '"id":' || true)
@@ -182,8 +165,7 @@ else
 fi
 echo
 
-# No basta con que el fichero exista: tiene que aparecer en el catálogo que es
-# lo que el modelo lee para lanzar subagents.
+# Check the catalog used for delegation as well as the files.
 for a in developer reviewer janitor; do
   if printf '%s' "$agents_json" | grep -q "\"id\": \"$a\""; then
     ok "$a registrado en el catálogo"
@@ -194,13 +176,9 @@ for a in developer reviewer janitor; do
   fi
 done
 
-# Los permisos de los agentes con shell restringida se comprueban con
-# scripts/check-perms.py, no aqui. Parsear ese JSON con grep y sed ha fallado
-# tres veces seguidas, y siempre por lo mismo: el JSON lleva acentos y comillas.
-# El comentario de ese script esta el porque de cada una.
+# Use check-perms.py for structural JSON parsing of shell permissions.
 #
-# El script imprime OK|BAD|WARN|HINT por linea; aqui solo se despacha para que
-# conserven el color y el contador de fallos de este script.
+# Route each result by severity to preserve colors and failure counts.
 permisos_out="$(printf '%s' "$agents_json" | python3 "$(dirname "$0")/check-perms.py" 2>&1)"
 permisos_rc=$?
 if [ -n "$permisos_out" ]; then
@@ -225,8 +203,7 @@ else
 fi
 
 # ------------------------------------------------------------- 6. commands
-# `find` sin -L no baja por un symlink a directorio: daría 0 ficheros aunque
-# `commands/ship.md` exista, que es justo el fallo que hay que cazar aquí.
+# Follow directory symlinks so find can see the linked commands.
 h "6. Comandos globales"
 if [ -e "$OC_DIR/commands" ]; then
   n_cmd=$(find -L "$OC_DIR/commands" -name '*.md' 2>/dev/null | wc -l)
@@ -236,8 +213,7 @@ if [ -e "$OC_DIR/commands" ]; then
       | sed "s|$OC_DIR/commands/||; s|\.md$||" | sort \
       | sed 's/^/     \//'
     echo
-    # Sin `description` en el frontmatter, el comando aparece en blanco en la
-    # lista del TUI y nadie sabe cuándo usarlo.
+    # The TUI needs a frontmatter description for each command.
     while IFS= read -r f; do
       if head -20 "$f" | grep -q '^description:'; then
         ok "$(basename "$f" .md) tiene description"
@@ -257,7 +233,7 @@ else
   fallar
 fi
 
-# ------------------------------------------------------------ 7. skills locales
+# 7. Local skills
 h "7. Skills locales"
 REQUIRED_SKILLS=(ship-change tdd diagnosing-bugs code-review codebase-design verification)
 for skill_id in "${REQUIRED_SKILLS[@]}"; do
@@ -286,7 +262,7 @@ else
   fallar
 fi
 
-# --------------------------------------------------------------- resumen
+# Summary
 h "Resumen"
 if [ "$fallos" -eq 0 ]; then
   ok "Todo correcto."
