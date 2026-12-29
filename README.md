@@ -24,6 +24,7 @@ For a bug fix, the agent reads your project's `AGENTS.md`, finds the test comman
 | OpenCode `/ship` command | [commands/ship.md](commands/ship.md) |
 | OpenCode plugins and MCP servers | [opencode.jsonc](opencode.jsonc) |
 | Launchers, setup and maintenance | [Makefile](Makefile) and [scripts/](scripts/) |
+| Offline routine policy | [Evaluate one proposed action](docs/routine-policy.md) |
 | Codex installation and per-project updates | [Local and Cloud guide](docs/codex.md) |
 
 <a name="agentes-de-opencode-y-codex"></a>

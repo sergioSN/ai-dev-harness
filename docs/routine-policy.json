@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "routine": {
+    "project_id": "demo", "mode": "workspace",
+    "allow": {"edit": ["demo/src", "demo/docs"]}, "exclude": ["demo/private"],
+    "budget_cents": 0, "spent_cents": 0, "max_retries": 2, "retries": 1, "stop": false
+  },
+  "project": {
+    "project_id": "demo", "mode": "workspace",
+    "allow": {"edit": ["demo/src"]}, "exclude": [],
+    "budget_cents": 0, "spent_cents": 0, "max_retries": 1, "retries": 0, "stop": false
+  },
+  "action": {
+    "project_id": "demo", "operation": "edit", "destination": "demo/src",
+    "cost_bound_cents": 0, "retry": true
+  }
+}
