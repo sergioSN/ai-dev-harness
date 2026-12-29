@@ -160,6 +160,8 @@ For OpenCode, add `--client opencode` to check the five links and shared resourc
 
 ## Evaluate skill behavior in existing sessions
 
+For optional project skills, [compare two existing observations offline](../evals/pairs.md).
+
 A file check, a visible skill name and passing product tests are three different
 signals. Use the [three `ship-change` behavior cases](../evals/README.md)
 (explicit selection, implicit substantial change, small-change negative control)

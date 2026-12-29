@@ -143,3 +143,7 @@ implícita y control negativo; trazas) y [Marina Wyss, AI Evals Full
 Course](https://www.marinawyss.com/blog/ai-evals-course) (separar resultado y
 recorrido; comprobar primero mediante código). La adopción concreta es local
 al harness: no ejecuta ni instala los ejemplos de esas publicaciones.
+
+## Skills opcionales
+
+[Comparar sesiones con y sin una skill](pairs.es.md) · [English](pairs.md)
