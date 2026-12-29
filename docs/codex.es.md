@@ -75,6 +75,8 @@ Conserva la fuente actual hasta el [piloto](plans/2026-12-29-identity-transition
 - `https://github.com/sergioSN/opencode-harness`
 - `https://github.com/sergioSN/ai-dev-harness`
 
+La actualización conserva delimitadores Markdown, fragmentos y enlaces a repositorios con nombres similares. La guía del arnés debe usar el commit fijado y la ruta de esa revisión (`docs/codex-cloud.md` o `docs/codex.md`).
+
 El campo `source` identifica la fuente canónica esperada, pero validar esa
 cadena no prueba que una copia fuera obtenida de allí. Verifica la procedencia
 al adquirir el checkout: úsalo sólo si llegó por el conector autorizado desde

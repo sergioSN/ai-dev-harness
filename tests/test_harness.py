@@ -125,6 +125,30 @@ class HarnessTests(unittest.TestCase):
         git(self.project, "apply", "--reverse", patch)
         self.assertEqual(snapshot(self.project), before)
 
+    def test_update_leaves_similar_repos_and_markdown_delimiters_intact(self):
+        self.legacy_project()
+        url = f"{SOURCE}/blob/{self.old}/docs/codex-cloud.md"
+        other = url.replace("opencode-harness", "opencode-harness-tools")
+        policy = (f"**{url}**. [{url}]({url}#old). <{url}>, `{url}`; "
+                  f"|{url}| _{url}_ ~~{url}~~ {other} [Other]({other})\n")
+        self.rules.write_text(policy)
+        git(self.project, "commit", "-qam", "markdown")
+        kit = self.base / "markdown"
+        self.update("--prepare", kit)
+        patch = kit / "project.patch"
+        git(self.project, "apply", patch)
+        expected = policy.replace(url, f"{SOURCE}/blob/{self.new}/docs/codex.md")
+        self.assertEqual(self.rules.read_text(), expected)
+        git(self.project, "apply", "--reverse", patch)
+        self.assertEqual(self.rules.read_text(), policy)
+
+    def test_malformed_guide_cannot_bypass_pin_validation(self):
+        self.install()
+        for path in ("tree/main", "blob", "blob/main", "blob//bad", "raw/main"):
+            with self.subTest(path=path):
+                self.rules.write_text(f"[Guide]({SOURCE}/{path}/docs/codex.md#intro)")
+                self.doctor(expected=1)
+
     def test_rejects_modified_sources_and_guide_destinations(self):
         self.install()
         for source in (SOURCE, "https://github.com/sergioSN/ai-dev-harness"):

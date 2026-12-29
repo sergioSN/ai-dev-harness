@@ -63,6 +63,8 @@ Keep the current source until the [rename pilot](plans/2026-12-29-identity-trans
 - `https://github.com/sergioSN/opencode-harness`
 - `https://github.com/sergioSN/ai-dev-harness`
 
+Revision updates keep Markdown delimiters, fragments and links to similarly named repositories intact. A harness guide must use the pinned commit and its historical path (`docs/codex-cloud.md` or `docs/codex.md`).
+
 Checking the `source` string alone cannot establish where a checkout came from. Obtain it through the authorized connector for the canonical repository or an approved copy of that source. Confirm that the full SHA matches the commit you reviewed.
 
 Reserve project-local `.agents/skills/` for workflows specific to the project. Leave shared rules and skills in the harness. Preserve local deployment, privacy, security and testing requirements when removing duplication. Shared conventions allow `ci:` commits and `ci/` branches.

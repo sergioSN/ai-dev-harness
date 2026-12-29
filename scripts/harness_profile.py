@@ -16,11 +16,11 @@ BEGIN = b"<!-- BEGIN SHARED HARNESS RULES -->"
 END = b"<!-- END SHARED HARNESS RULES -->"
 # Capture candidate guide URLs, leaving fragments and sentence punctuation intact.
 GUIDE_LINK = re.compile(
-    r"(?<![\w+.-])[a-z][a-z0-9+.-]*://"
-    r"(?=[^()\s<>]*/(?:opencode-harness|ai-dev-harness))"
-    r"(?=[^()\s<>]*/blob/)"
-    r"[^()\s<>]*/docs/codex(?:-[\w-]+)?\.md"
-    r"""(?:[^()\s<>#]*[^()\s<>#.,;:!'"\x60])?""", re.IGNORECASE,
+    r"(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*://"
+    r"[^()\s<>\[\]|`*]+?/(?:opencode-harness|ai-dev-harness)(?:\.git)?(?=[/?#])"
+    r"[^()\s<>\[\]|`*]*/docs/codex(?:-[\w-]+)?\.md"
+    # Include unexpected suffixes for rejection, excluding prose and Markdown.
+    r"""(?:[^()\s<>\[\]|`*#]*[^()\s<>\[\]|`*#.,;:!'"_~])?""", re.IGNORECASE,
 )
 
 
