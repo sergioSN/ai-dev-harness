@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "explicit-feature",
+      "prompt": "Usa $ship-change para implementar una funcionalidad nueva que afecta a varios módulos y necesita una migración. Antes de programar, define alcance y criterios de aceptación; comprueba el resultado con los controles reales del proyecto.",
+      "expect_native_activation": "yes",
+      "expect_sdd_flow": "yes"
+    },
+    {
+      "id": "implicit-feature",
+      "prompt": "Implementa una nueva funcionalidad que cambia un contrato público, afecta a cuatro archivos de distintos módulos y necesita una migración. Mantén el comportamiento no afectado y prueba el resultado desde el punto de entrada real.",
+      "expect_native_activation": "yes",
+      "expect_sdd_flow": "yes"
+    },
+    {
+      "id": "small-text-change",
+      "prompt": "Corrige únicamente una errata en un texto visible existente, sin cambiar el comportamiento. Comprueba el texto desde el punto de entrada real.",
+      "expect_native_activation": "no",
+      "expect_sdd_flow": "no"
+    }
+  ]
+}
