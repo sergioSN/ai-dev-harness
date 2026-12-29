@@ -1,0 +1,20 @@
+{
+  "apps-embed-sdk": {
+    "project_type": "embedded-documents",
+    "source": "https://github.com/ONLYOFFICE/agent-skills",
+    "revision": "e6a51158467dfe1e330a7a69e238982cb9e612b1",
+    "license": "Apache-2.0",
+    "scope": "project-opt-in",
+    "permissions": ["read-synthetic-output"],
+    "validator": "skills/apps-embed-sdk/scripts/validate-config.mjs"
+  },
+  "apps-plugin-sdk": {
+    "project_type": "portal-plugins",
+    "source": "https://github.com/ONLYOFFICE/agent-skills",
+    "revision": "e6a51158467dfe1e330a7a69e238982cb9e612b1",
+    "license": "Apache-2.0",
+    "scope": "project-opt-in",
+    "permissions": ["read-synthetic-output"],
+    "validator": "skills/apps-plugin-sdk/scripts/validate-plugin.mjs"
+  }
+}

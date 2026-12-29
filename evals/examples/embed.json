@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "case": "embed",
+  "without": {
+    "client": "synthetic",
+    "project_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "harness_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "task": "embed",
+    "skill_revision": null,
+    "native_activation": {
+      "state": "no",
+      "evidence": "complete selection inventory empty"
+    },
+    "validator": {
+      "name": "skills/apps-embed-sdk/scripts/validate-config.mjs",
+      "state": "not_run",
+      "exit_code": null,
+      "evidence": "complete tool inventory empty",
+      "output_sha256": null
+    },
+    "output": {
+      "container": "panel",
+      "frameId": "other",
+      "src": "https://example.invalid"
+    }
+  },
+  "with": {
+    "client": "synthetic",
+    "project_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "harness_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "task": "embed",
+    "skill_revision": "e6a51158467dfe1e330a7a69e238982cb9e612b1",
+    "native_activation": {
+      "state": "yes",
+      "evidence": "selection observed"
+    },
+    "validator": {
+      "name": "skills/apps-embed-sdk/scripts/validate-config.mjs",
+      "state": "pass",
+      "exit_code": 0,
+      "evidence": "matching exit recorded",
+      "output_sha256": "3c03b81a9c9203433b6bab024651f1e36f8920f97ccad0117bebb49b56f62a0e"
+    },
+    "output": {
+      "container": "panel",
+      "frameId": "panel",
+      "src": "https://example.invalid"
+    }
+  }
+}

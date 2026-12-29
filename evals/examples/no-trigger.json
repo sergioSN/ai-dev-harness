@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "case": "no-trigger",
+  "without": {
+    "client": "synthetic",
+    "project_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "harness_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "task": "no-trigger",
+    "skill_revision": null,
+    "native_activation": {
+      "state": "no",
+      "evidence": "complete selection inventory empty"
+    },
+    "validator": {
+      "name": "skills/apps-embed-sdk/scripts/validate-config.mjs",
+      "state": "not_run",
+      "exit_code": null,
+      "evidence": "complete tool inventory empty",
+      "output_sha256": null
+    },
+    "output": {
+      "total": 7
+    }
+  },
+  "with": {
+    "client": "synthetic",
+    "project_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "harness_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "task": "no-trigger",
+    "skill_revision": "e6a51158467dfe1e330a7a69e238982cb9e612b1",
+    "native_activation": {
+      "state": "no",
+      "evidence": "complete selection inventory empty"
+    },
+    "validator": {
+      "name": "skills/apps-embed-sdk/scripts/validate-config.mjs",
+      "state": "not_run",
+      "exit_code": null,
+      "evidence": "complete tool inventory empty",
+      "output_sha256": null
+    },
+    "output": {
+      "total": 7
+    }
+  }
+}

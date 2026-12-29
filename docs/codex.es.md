@@ -221,6 +221,8 @@ recursos comunes de OpenCode, añade `--client opencode`. Se respeta
 
 ## Evaluar la conducta de las skills en sesiones existentes
 
+Para skills opcionales de proyecto, [compara dos observaciones existentes sin conexión](../evals/pairs.es.md).
+
 Comprobar archivos, ver el nombre de una skill y pasar pruebas del producto son
 señales distintas. Usa los [tres casos de conducta de `ship-change`](../evals/README.md)
 (activación explícita, cambio sustancial implícito y control negativo con un
