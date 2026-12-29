@@ -10,7 +10,7 @@ Both environments use the same adapter. For a local profile, choose a reviewed c
 
 ## Prerequisites
 
-You need Git, Python 3 and a checkout of the [canonical harness repository](https://github.com/sergioSN/opencode-harness) with its Git objects. Verify the source of the checkout and the full SHA of the reviewed commit before running the installer.
+You need Git, Python 3 and a checkout of the [canonical harness repository](https://github.com/sergioSN/ai-dev-harness) with its Git objects. Verify the source of the checkout and the full SHA of the reviewed commit before running the installer.
 
 By default, the installer reads files from that commit and puts shared instructions in `~/.codex/AGENTS.md`, three TOML profiles in `~/.codex/agents/` and six skills with their references in `~/.agents/skills/`. Keep project-specific rules and commands in each project's `AGENTS.md`.
 
@@ -43,7 +43,7 @@ Adopt the harness one project at a time. Commit a `.harness-lock.json` file at t
 
 ```json
 {
-  "source": "https://github.com/sergioSN/opencode-harness",
+  "source": "https://github.com/sergioSN/ai-dev-harness",
   "revision": "<40 lowercase hexadecimal characters>"
 }
 ```
@@ -58,7 +58,7 @@ Cloud, run its explicit startup check and read the shared guide before
 editing. Follow this file for project-specific instructions.
 ```
 
-Keep the current source until the [rename pilot](plans/2026-12-29-identity-transition-plan.md). Older installers require the original URL. Revision updates preserve each guide origin. This reader accepts exactly
+Use the canonical `ai-dev-harness` URL for new installations. Keep the `opencode-harness` alias if your pinned installer only accepts the old URL. Before changing the origin, update to an installer that supports both names and verify the profile. Revision updates preserve each guide origin. This reader accepts exactly
 
 - `https://github.com/sergioSN/opencode-harness`
 - `https://github.com/sergioSN/ai-dev-harness`
