@@ -180,6 +180,23 @@ recursos comunes de OpenCode, añade `--client opencode`. Se respeta
 `OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
 `$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
 
+### Informes sin conexión para rutinas
+
+Ejecuta `python3 scripts/harness.py doctor --project "$PROYECTO" --json`.
+Una invocación válida imprime un objeto con `schema_version` 1, cliente y
+revisión solicitada (null si se desconoce). Código 0 (`status=ok`) indica
+que pasaron los controles solicitados. Código 1 (`failed`) incluye errores
+de pin, guía, ejecutables ausentes (contador `missing_tools`) y comprobaciones
+fallidas. Omite la opción para consultar rutas y errores locales.
+
+- `installation` indica verified, failed o unknown si se interrumpió el diagnóstico.
+- `visibility.skills` y `visibility.agents` indican visible o missing según
+  las listas aportadas, unknown sin lista o not_applicable sin roles previstos.
+- `manual_fallback` enumera las skills ausentes del catálogo cuyo SKILL.md
+  puede leerse en un perfil verificado. Una lista vacía no recomienda acciones.
+- `activation` queda en unknown. Demostrar uso exige evidencia independiente
+  de la sesión. El comando no ejecuta evaluaciones de comportamiento.
+
 ## Actualizaciones y alcance
 
 ### Actualización asistida

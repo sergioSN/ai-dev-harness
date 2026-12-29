@@ -119,6 +119,23 @@ A zero exit status means the requested checks passed. Catalog lists confirm name
 
 For OpenCode, add `--client opencode` to check the five links and shared resources. The tool honors `OPENCODE_CONFIG_DIR` unless you specify `--home`, which selects `$PROFILE/.config/opencode`. Run `make check` to query the live service.
 
+### Offline reports for routines
+
+Run `python3 scripts/harness.py doctor --project "$PROJECT" --json`.
+A valid invocation prints one JSON object with `schema_version` 1, client and
+requested revision (null if unresolved). Exit 0 (`status=ok`) means the
+requested checks passed. Exit 1 (`failed`) can include an invalid pin or
+guide, a missing executable (`missing_tools` counts them) or a failed check.
+Run without the flag for local paths and error details.
+
+- `installation` is verified, failed or unknown if validation stopped early.
+- `visibility.skills` and `visibility.agents` are visible or missing according
+  to supplied lists, unknown without a list or not_applicable for absent roles.
+- `manual_fallback` lists missing skills available for explicit SKILL.md
+  reading in a verified profile. An empty list makes no recommendation.
+- `activation` stays unknown. Demonstrating use requires independent session
+  evidence. This command runs no behavioral evaluations.
+
 <a name="actualizaciones-y-alcance"></a>
 
 ## Updates and scope

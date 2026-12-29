@@ -408,11 +408,50 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("tdd/tests.md", self.doctor(expected=1))
         self.assertTrue(helper.is_symlink())
 
+    def test_json_separates_visibility_from_activation(self):
+        self.install()
+        before = snapshot(self.base)
+        report = json.loads(self.doctor("--json"))
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["revision"], self.new)
+        self.assertEqual(report["installation"], "verified")
+        self.assertEqual(report["visibility"], {"skills": "unknown", "agents": "unknown"})
+        skills = "ship-change,tdd,diagnosing-bugs,codebase-design,code-review,verification"
+        visible = json.loads(self.doctor("--json", "--visible-skills", skills,
+                                         "--visible-agents", "developer,reviewer,janitor"))
+        self.assertEqual(visible["visibility"], {"skills": "visible", "agents": "visible"})
+        self.assertEqual(visible["activation"], "unknown")
+        self.assertEqual(visible["status"], "ok")
+        partial = json.loads(self.doctor("--json", "--visible-skills", "tdd", expected=1))
+        self.assertEqual(partial["visibility"]["skills"], "missing")
+        self.assertIn("ship-change", partial["manual_fallback"])
+        self.assertNotIn("tdd", partial["manual_fallback"])
+        self.assertEqual(partial["installation"], "verified")
+        self.assertEqual(snapshot(self.base), before)
+
+    def test_json_failure_is_private_and_never_promises_missing_files(self):
+        report = json.loads(self.doctor("--json", "--visible-skills", "", expected=1))
+        self.assertEqual(report["installation"], "failed")
+        self.assertEqual(report["manual_fallback"], [])
+        self.install()
+        report = json.loads(self.doctor("--json", "--require", "private-missing-bin", expected=1))
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["installation"], "verified")
+        self.assertNotIn("private", str(report))
+        self.lock.write_text("invalid")
+        report = json.loads(self.doctor("--json", expected=1))
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["installation"], "unknown")
+        self.assertNotIn(str(self.base), str(report))
+
     def test_opencode_checks_linked_files_without_starting_the_service(self):
         config = self.home / ".config/opencode"
         config.mkdir(parents=True)
         for name in ("skills", "agents", "commands", "AGENTS.md", "opencode.jsonc"):
             (config / name).symlink_to(self.repo / name)
+        machine = json.loads(self.doctor("--client", "opencode", "--json"))
+        self.assertEqual(machine["installation"], "verified")
+        self.assertEqual(machine["activation"], "unknown")
         report = self.doctor("--client", "opencode")
         self.assertIn(str(config / "skills/ship-change/SKILL.md"), report)
         self.assertIn("reviewer", report)
