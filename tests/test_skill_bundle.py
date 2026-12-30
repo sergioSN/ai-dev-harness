@@ -195,11 +195,19 @@ class BundleTests(unittest.TestCase):
         original = Path.lstat
 
         def inaccessible(path):
-            if path == root / ".opencode":
+            if path == denied:
                 raise PermissionError()
             return original(path)
 
+        denied = root / ".opencode"
         with patch.object(Path, "lstat", inaccessible):
             with self.assertRaises(PermissionError):
                 skill_bundle.install(root, "label-check", {}, True, False, "codex", checked=True)
         self.assertEqual(list(root.iterdir()), [])
+
+        denied = root / ".opencode/skills/hidden"
+        denied.mkdir(parents=True)
+        with patch.object(Path, "lstat", inaccessible):
+            with self.assertRaises(PermissionError):
+                skill_bundle.install(root, "label-check", {}, True, False, "codex", checked=True)
+        self.assertFalse((root / ".agents").exists())

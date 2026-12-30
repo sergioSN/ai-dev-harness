@@ -97,8 +97,9 @@ def check_scopes(project, dest, name):
         while pending:
             folder = pending.pop()
             for path in folder.iterdir():
-                require(not path.is_symlink())
-                if path.is_dir():
+                mode = path.lstat().st_mode
+                require(not stat.S_ISLNK(mode))
+                if stat.S_ISDIR(mode):
                     directory(path)
                     require(path.name.casefold() != name or path == dest)
                     pending.append(path)
