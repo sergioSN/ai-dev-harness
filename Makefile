@@ -3,13 +3,20 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # Run new entry points from the checkout (use make -C from another directory).
-REPO := $(if $(filter Makefile,$(MAKEFILE_LIST)),$(CURDIR),$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+override export REPO := $(value CURDIR)
+ifneq ($(MAKEFILE_LIST),Makefile)
+override export REPO := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+endif
 override export HARNESS_FILE := $(MAKEFILE_LIST)
+ifneq ($(words $(MAKEFILE_LIST)),1)
+$(error Use make -C for a checkout path containing spaces)
+endif
 OC_DIR      ?= $(HOME)/.config/opencode
 NPM_PREFIX  ?= $(HOME)/.local
 
 # Pin the npm prefix to avoid installing a second global copy outside the user PATH.
-NPM := npm --prefix $(NPM_PREFIX)
+export NPM_PREFIX
+NPM := npm --prefix "$$NPM_PREFIX"
 
 # Non-interactive WSL shells may omit the user binaries, including gh.
 export PATH := $(HOME)/.opencode/bin:$(NPM_PREFIX)/bin:/usr/local/bin:/usr/bin:/bin
@@ -32,7 +39,7 @@ OPENCHAMBER_PORT ?= 3001
 OPENCODE_PORT    ?= 4096
 
 # Set SKIP_UPGRADE=1 to disable automatic upgrades.
-UPGRADE_SH = bash "$(REPO)/scripts/upgrade.sh"
+UPGRADE_SH = bash "$$REPO/scripts/upgrade.sh"
 
 ifneq ($(SKIP_UPGRADE),1)
 DO_UPGRADE = @$(UPGRADE_SH)
@@ -113,35 +120,35 @@ bundle bundle-verify:
 
 # Links
 link: ## Enlaza opencode.jsonc, AGENTS.md, agents/, skills/ y commands/
-	@bash "$(REPO)"/scripts/link.sh
+	@bash "$$REPO"/scripts/link.sh
 
 unlink: ## Quita los enlaces (solo los que apunten a este repo)
-	@bash "$(REPO)"/scripts/link.sh --unlink
+	@bash "$$REPO"/scripts/link.sh --unlink
 
 check: ## Estado real de todo, verificado con el propio opencode
-	@OPENCODE_DISABLE_AUTOUPDATE=1 npm_config_offline=true bash "$(REPO)"/scripts/check.sh
+	@OPENCODE_DISABLE_AUTOUPDATE=1 npm_config_offline=true bash "$$REPO"/scripts/check.sh
 
 # Older project Makefiles locate the launcher by path.
 #   OPENCHAMBER_COMMON ?= $(HOME)/projects/_openchamber
 #   OPENCHAMBER_LAUNCHER = $(OPENCHAMBER_COMMON)/scripts/openchamber-desktop-wsl.sh
 # Keep a compatibility symlink until each project updates OPENCHAMBER_COMMON.
 compat: ## Symlink en la ruta vieja, para los Makefiles que aun no han migrado
-	@old=$(HOME)/projects/_openchamber; \
+	@old="$$HOME/projects/_openchamber"; \
 	if [ -e "$$old" ] && [ ! -L "$$old" ]; then \
 		echo "  $$old existe y no es un symlink."; \
 		echo "  probably es el repo viejo clonado. Muevelo o borralo antes."; \
 		exit 1; \
 	fi; \
 	if [ -L "$$old" ]; then \
-		echo "  ya apunta a $$(readlink $$old)"; \
+		echo "  ya apunta a $$(readlink "$$old")"; \
 	elif [ -e "$$old" ]; then \
 		echo "  ya existe"; \
 	else \
-		ln -s "$(REPO)" "$$old" && echo "  $$old -> $(REPO)"; \
+		ln -s "$$REPO" "$$old" && echo "  $$old -> $$REPO"; \
 	fi
 	@echo ""
 	@echo "  Tus proyectos con OPENCHAMBER_COMMON siguen funcionando."
-	@echo "  Para dejarlo bien: cambia esa variable por $(REPO)"
+	@echo "  Para dejarlo bien: cambia esa variable por $$REPO"
 	@echo "  y luego borra este symlink."
 
 context7: ## Context7: MCP remoto, no hay nada que instalar. Opcional: la CLI
@@ -198,7 +205,7 @@ opencode-tui:
 opencode-web: ## Sirve la web de opencode sobre PROJECT (pide contraseña)
 	$(CHECK_PROJECT)
 	$(DO_UPGRADE)
-	@bash "$(REPO)"/scripts/opencode-serve.sh start \
+	@bash "$$REPO"/scripts/opencode-serve.sh start \
 		"$$PROJECT" "$(OPENCODE_PORT)"
 
 # OpenChamber launchers
@@ -206,7 +213,7 @@ openchamber-desktop: ## Abre OpenChamber Desktop (ventana nativa) sobre PROJECT
 	$(CHECK_PROJECT)
 	@echo "⚡ OpenChamber Desktop sobre $$PROJECT"
 	@OPENCHAMBER_PROJECT_DIR="$$PROJECT" \
-		bash "$(REPO)/scripts/openchamber-desktop-wsl.sh"
+		bash "$$REPO/scripts/openchamber-desktop-wsl.sh"
 
 openchamber-web: ## Sirve la UI web de OpenChamber sobre PROJECT
 	$(CHECK_PROJECT)
@@ -214,7 +221,7 @@ openchamber-web: ## Sirve la UI web de OpenChamber sobre PROJECT
 	@echo "⚡ OpenChamber web sobre $$PROJECT"
 	@echo "   Abre http://localhost:$(OPENCHAMBER_PORT) en el navegador"
 	@echo ""
-	@PATH="$(NPM_PREFIX)/bin:$$PATH" OPENCODE_BINARY="$(HOME)/.opencode/bin/opencode" \
+	@PATH="$$NPM_PREFIX/bin:$$PATH" OPENCODE_BINARY="$$HOME/.opencode/bin/opencode" \
 		OPENCHAMBER_OPENCODE_CWD="$$PROJECT" \
 		openchamber serve --host 127.0.0.1 --port $(OPENCHAMBER_PORT)
 
@@ -236,23 +243,23 @@ doctor: ## check + lo que ve opencode por su cuenta
 	@opencode mcp list
 	@echo ""
 	@echo "--- instancias de opencode serve ---"
-	@bash "$(REPO)"/scripts/opencode-serve.sh status
+	@bash "$$REPO"/scripts/opencode-serve.sh status
 
 stop: ## Detiene los servidores de opencode y de OpenChamber
-	@bash "$(REPO)"/scripts/opencode-serve.sh stop
-	@PATH="$(NPM_PREFIX)/bin:$$PATH" openchamber stop --port $(OPENCHAMBER_PORT) || true
+	@bash "$$REPO"/scripts/opencode-serve.sh stop
+	@PATH="$$NPM_PREFIX/bin:$$PATH" openchamber stop --port $(OPENCHAMBER_PORT) || true
 
 status: ## Lista los servidores de opencode y de OpenChamber en marcha
-	@bash "$(REPO)"/scripts/opencode-serve.sh status
-	@PATH="$(NPM_PREFIX)/bin:$$PATH" openchamber status || true
+	@bash "$$REPO"/scripts/opencode-serve.sh status
+	@PATH="$$NPM_PREFIX/bin:$$PATH" openchamber status || true
 
 sync-sessions: ## Previsualiza la sincronización bidireccional (APPLY=1 crea copias nuevas)
-	@python3 "$(REPO)/scripts/sync-sessions.py" $(if $(filter 1,$(APPLY)),--apply,) $(if $(DIRECTION),--direction $(DIRECTION),)
+	@python3 "$$REPO/scripts/sync-sessions.py" $(if $(filter 1,$(APPLY)),--apply,) $(if $(DIRECTION),--direction $(DIRECTION),)
 
 upgrade: ## Actualiza plugins, opencode y openchamber
 	@opencode plugin update 2>&1 | sed 's/^/   /'
 	@$(UPGRADE_SH) $(UPGRADE_FLAGS)
 
 clean: ## Borra los temporales de este repo
-	@rm -f $(REPO)/scripts/tmp-*.sh
+	@test "$$HARNESS_FILE" -ef "$$REPO/Makefile" && rm -f -- "$$REPO"/scripts/tmp-*.sh
 	@echo "   temporales borrados"

@@ -34,6 +34,7 @@ class MakeTests(unittest.TestCase):
         self.assertIn("ai-dev-harness", help_text)
         self.assertEqual(help_text, self.command(ROOT, "make", "help"))
         self.command(ROOT, "make", "docs")
+        self.command(ROOT, "make", "help", "PROJECT=$(error expansion)", "REVISION=$(error expansion)")
         seen = {}
         for stem in ("README", "docs/codex", "docs/skill-bundle", "CONTRIBUTING"):
             for suffix in (".md", ".es.md"):
@@ -72,6 +73,13 @@ class MakeTests(unittest.TestCase):
             repo = folder / "ai-dev-harness"
             self.assertIn("17 ficheros", self.command(repo, "make", "quickstart"))
             self.command(repo, "make", "help")
+            marker = self.base / "with"
+            marker.write_text("outside")
+            scratch = repo / "scripts/tmp-fixture.sh"
+            scratch.touch()
+            self.command(repo, "make", "clean")
+            self.assertFalse(scratch.exists())
+            self.assertEqual(marker.read_text(), "outside")
             rev = self.command(repo, "git", "rev-parse", "HEAD").strip()
             profile = folder / "profile"
             project = folder / "project"
@@ -80,6 +88,8 @@ class MakeTests(unittest.TestCase):
             (project / "AGENTS.md").write_text("# Example")
             (project / ".harness-lock.json").write_text(json.dumps(dict(source=URL, revision=rev)))
             args = [f"PROFILE={profile}", f"PROJECT={project}"]
+            self.command(project, "make", "-C", str(repo), "preview", "PROJECT=" + str(project),
+                         "PROFILE=" + str(profile))
             self.command(repo, "make", "preview", *args)
             self.command(repo, "make", "install", *args, ok=False, APPLY="1")
             for key in ("PROJECT", "REVISION"):
