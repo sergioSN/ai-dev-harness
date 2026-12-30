@@ -36,6 +36,18 @@ def exact_tree(root, paths):
             exact_tree(root / name, nested)
 
 
+def front_matter(raw):
+    # A small YAML subset. Never normalize newlines before checking the header.
+    header = re.match(rb"---\nname: ([a-z][a-z0-9-]{0,62})\ndescription: "
+                      rb"([A-Za-z][A-Za-z0-9 .,()'-]{0,1023})\n---\n", raw)
+    require(header)
+    name, description = (field.decode("ascii") for field in header.groups())
+    require(not description.endswith(" "))
+    for field in (name, description):
+        require(field.lower() not in ("y", "n", "yes", "no", "on", "off", "true", "false", "null"))
+    return name
+
+
 def check(bundle, name, digest):
     directory(bundle)
     require({p.name for p in bundle.iterdir()} == {"manifest.json", "payload"})
@@ -61,8 +73,7 @@ def check(bundle, name, digest):
     data = {p: read(root / p) for p in files}
     for p, content in data.items():
         require(sha256(content).hexdigest() == files[p])
-    # Only allow the simple name/description front matter used by v1.
-    require(re.match(r"---\nname: " + name + r"\ndescription: [^\n]+\n---\n", data["SKILL.md"].decode()))
+    require(front_matter(data["SKILL.md"]) == name)
     if "agents/openai.yaml" in data:
         require(re.fullmatch(r'interface:\n  display_name: "[\w -]+"\n  short_description: "[\w .,\-]+"\n?',
                              data["agents/openai.yaml"].decode()))

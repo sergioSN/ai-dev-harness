@@ -139,3 +139,14 @@ class BundleTests(unittest.TestCase):
             self.cli("--project", project, "--apply")
             self.assertFalse((project / ".agents").exists())
             self.cli(ok=True)
+
+    def test_ambiguous_front_matter_even_with_reviewed_hash(self):
+        for description in ("Test: second", "Test # comment", "null", "ON", " ", "&ref example",
+                            "*ref", "!tag value", "|", "123", "Test\tvalue", "Test\x7fvalue",
+                            *("Test" + sep + "hooks: hidden" for sep in
+                              ("\r", "\n", "\x85", "\u2028", "\u2029", "\x0b", "\x0c"))):
+            with self.subTest(description=description):
+                raw = f"---\nname: label-check\ndescription: {description}\n---\nBody\n".encode()
+                self.file.write_bytes(raw)
+                self.meta["files"]["SKILL.md"] = hashlib.sha256(raw).hexdigest()
+                self.cli()
