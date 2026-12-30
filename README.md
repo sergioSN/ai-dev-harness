@@ -15,10 +15,15 @@ If you switch between repositories or work with several agents, you can share a 
 
 ## How it works
 
-- **Fix a bug.** Ask `developer` to reproduce the failure with a test, implement the fix and rerun the project's checks.
-- **Review the diff.** Ask the read-only `reviewer` to look for regressions, missing tests and duplicated logic.
-- **Choose by risk.** Fix simple issues directly. For everyday changes, review a short plan before editing. Use [ship-change](skills/ship-change/SKILL.md) for critical or coordinated changes. OpenCode’s `/ship` adapts to risk. Request full SDD in `/ship` or explicitly invoke `ship-change` to use it even for a typo.
-- **Check a project.** [Verify the pinned profile](docs/codex.md#project-diagnostics) and preview an update before adopting it. Matching files alone cannot prove skill activation.
+**Example.** Search loses its filter when navigating back. Ask `developer` for a failing test and a minimal fix. Have `reviewer` inspect the diff without editing, then rerun the project checks. After merging, `janitor` can propose cleanup subject to confirmation.
+
+| Included skills | When to use them |
+| --- | --- |
+| `diagnosing-bugs` · `tdd` | Isolate a cause and make progress with small tests |
+| `codebase-design` · `ship-change` | Review interfaces and coordinate delivery with full SDD |
+| `code-review` · `verification` | Catch regressions and check results before claiming completion |
+
+Fix clear issues directly. Review a short plan for everyday work. Use [full SDD](skills/ship-change/SKILL.md) for critical risks, coordinated changes or explicit requests. OpenCode’s `/ship` adapts to risk. Request full SDD in `/ship` or explicitly invoke `ship-change` even for a typo.
 
 <a name="instalar"></a>
 <a name="local-codex-and-codex-cloud"></a>
@@ -28,21 +33,25 @@ If you switch between repositories or work with several agents, you can share a 
 
 ## Install
 
-With Git, Python 3 and Bash, try the Codex adapter in an empty temporary directory. Review the checkout before running its scripts.
+On Linux or WSL with Git, Bash, GNU Make and Python 3, review the checkout before running the trial.
 
 ```sh
 git clone https://github.com/sergioSN/ai-dev-harness.git
 cd ai-dev-harness
-profile=$(mktemp -d) || exit 1
-rev=$(git rev-parse HEAD)
-python3 -B scripts/install-codex.py --revision "$rev" --home "$profile" --apply
-python3 -B scripts/harness.py doctor --revision "$rev" --home "$profile"
+make quickstart
+make help
 ```
 
-This checks a disposable profile with six skills and three agent roles. Your active profile stays unchanged. Choose one setup for regular use.
+The trial installs, verifies and diagnoses a temporary profile, then removes it. Your active profile stays unchanged. Run `make docs` to locate the guides.
 
-- [Local Codex](docs/codex.md#install-locally) or [Codex Cloud](docs/codex.md#project-files). Pin a reviewed revision and verify it in a new session.
-- [OpenCode v2 and optional OpenChamber](NOTES.md#opencode-setup-guide). Review the prerequisites and [configuration](opencode.jsonc) first. `make setup` changes global links and installs tools.
+| Environment | Next step |
+| --- | --- |
+| [Local Codex and Windows](docs/codex.md#install-locally) | Preview with `make preview PROFILE="$HOME" REVISION="$(git rev-parse HEAD)"`. |
+| [Codex Cloud](docs/codex.md#project-files) | Pin a commit per project. Verify the profile at task startup. |
+| [OpenCode](NOTES.md#opencode-setup-guide) | Review [the configuration](opencode.jsonc). `make setup` changes global links and installs tools. |
+| [OpenChamber](NOTES.md#launch-opencode-and-openchamber) | Use the connected OpenCode catalog. |
+
+[Profile diagnostics](docs/codex.md#project-diagnostics) compare installed files with the project pin. Check visibility in the client and actual use in the session. Installation cannot prove activation.
 
 <a name="check-and-update-a-project"></a>
 <a name="comprobar-y-actualizar-el-arnés-de-un-proyecto"></a>
@@ -60,6 +69,12 @@ This checks a disposable profile with six skills and three agent roles. Your act
 [Updates](docs/codex.md#preview-the-update) · [Launchers](NOTES.md#launch-opencode-and-openchamber) · [Session copies](NOTES.md#copy-sessions-between-wsl-and-windows) · [Troubleshooting](NOTES.md#troubleshooting) · [Routine limits](docs/routine-policy.md)
 
 **Optional skills.** The harness works without external skills. Explore [improve-codebase-architecture](https://github.com/mattpocock/skills) for architecture, [Impeccable](https://github.com/pbakaus/impeccable) for UI consistency and [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) for new pages. [Design examples](NOTES.md#hallmark)
+
+[Optional offline bundles](docs/skill-bundle.md)
+
+## Contributing
+
+See [which files, guides and tests to update](CONTRIBUTING.md) for each change.
 
 <a name="notes"></a>
 <a name="notas"></a>

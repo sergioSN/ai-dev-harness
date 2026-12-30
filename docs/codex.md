@@ -14,20 +14,23 @@ You need Git, Python 3 and a checkout of the [canonical harness repository](http
 
 By default, the installer reads files from that commit and puts shared instructions in `~/.codex/AGENTS.md`, three TOML profiles in `~/.codex/agents/` and six skills with their references in `~/.agents/skills/`. Keep project-specific rules and commands in each project's `AGENTS.md`.
 
-Start with the preview and check the number of files it proposes. Use `--apply` to write them, then `--verify` to check them against the chosen commit. Repeating the installation preserves identical files. If the installer reports different content, a destination symlink or an `AGENTS.override.md` file, inspect the conflict or use a clean profile. For an isolated installation, add `--home "$PROFILE"` to each command and point `PROFILE` at an existing directory.
+Start with the preview and check the number of files it proposes. Use `make install` with `APPLY=1` to write them, then `make verify` to check them against the chosen commit. Repeating the installation preserves identical files. If the installer reports different content, a destination symlink or an `AGENTS.override.md` file, inspect the conflict or use a clean profile. For an isolated installation, pass `PROFILE="$PROFILE"` to each command and point `PROFILE` at an existing directory.
 
 <a name="instalación-en-codex-local"></a>
 
 ## Install locally
 
-Run these commands from the root of the reviewed harness checkout. The `--revision` option lets you install without a project manifest. Review the preview before running the second command.
+On Linux or WSL with Bash and GNU Make, run `make quickstart` in the reviewed checkout for a disposable profile that is removed on exit. For persistent use choose an existing directory. The example targets your personal profile. Review the preview before installing. Only the command with `APPLY=1` writes.
 
 ```sh
 rev=$(git rev-parse HEAD)
-python3 scripts/install-codex.py --revision "$rev"
-python3 scripts/install-codex.py --revision "$rev" --apply
-python3 scripts/install-codex.py --revision "$rev" --verify
+make preview PROFILE="$HOME" REVISION="$rev"
+make install PROFILE="$HOME" REVISION="$rev" APPLY=1
+make verify PROFILE="$HOME" REVISION="$rev"
+make profile-doctor PROFILE="$HOME" REVISION="$rev"
 ```
+
+Without Make or with an older pin, see [Python and PowerShell](#without-make). For [optional bundles](skill-bundle.md), use a reviewed checkout supporting `make bundle` without changing the pin.
 
 Open a new session in a client that supports custom subagents. Ask it to delegate a diff review to `reviewer`. That profile uses `sandbox_mode = "read-only"` for local commands. The `developer` profile implements changes and `janitor` requests confirmation before removing branches or worktrees. Manage external tool permissions in the client.
 
@@ -80,18 +83,18 @@ Reserve project-local `.agents/skills/` for workflows specific to the project. L
 3. Use the existing Git and Python 3 in the setup environment or its reviewed **Install script**. Set `HARNESS_CHECKOUT` to the prepared harness directory. From the product root, run the preview, review the output and then apply.
 
 ```sh
-python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
-python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
+make -C "$HARNESS_CHECKOUT" preview PROJECT="$PWD" PROFILE="$HOME"
+make -C "$HARNESS_CHECKOUT" install PROJECT="$PWD" PROFILE="$HOME" APPLY=1
 ```
 
 <a name="inicio-explícito-de-cada-tarea-en-codex-cloud"></a>
 
 ### Start each Codex Cloud task
 
-Publish the environment configuration and open a **new task**. Check which agents the task exposes before delegating. From the project root, run the following command.
+Use **Save and publish** where required to publish the environment configuration and open a **new task**. Check which agents the task exposes before delegating. From the project root, run the following command.
 
 ```sh
-python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
+make -C "$HARNESS_CHECKOUT" verify PROJECT="$PWD" PROFILE="$HOME"
 ```
 
 In a Cloud trial the files were present even though automatic discovery missed the shared rules and skill at startup. The explicit check still exposed the installed paths, full commit SHA and project instructions.
@@ -115,9 +118,7 @@ If the base is unconfirmed or the required commit is missing, stop and report th
 Run `doctor` from a reviewed harness checkout that contains the project's pinned Git objects. The diagnostics tool may come from a later commit, including when a project still uses the six-skill version without TOML profiles. The installer requires the exact pinned checkout.
 
 ```sh
-python3 scripts/harness.py doctor --project "$PROJECT"
-# For a local installation without a project manifest
-python3 scripts/harness.py doctor --revision "$REVISION" --home "$PROFILE"
+make profile-doctor PROJECT="$PROJECT" PROFILE="$HOME"
 ```
 
 - `--home` points to the directory containing `.codex/` and `.agents/`. It defaults to your home directory. Diagnostics compare full files and check Codex guide links in the project's `AGENTS.md`. A pointer to the manifest is enough if you prefer to avoid repeating the SHA.
@@ -240,3 +241,26 @@ After a successful rehearsal, submit the pin change in a dedicated project pull 
 - Before adopting an optional skill from Matt Pocock's catalog, review the content and license, pin a revision and try one skill at a time for a concrete need. Publishing to an issue tracker requires separate authorization.
 
 OpenAI references — [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments), [AGENTS.md discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) and [skill locations](https://learn.chatgpt.com/docs/build-skills).
+
+
+## Without Make
+
+On Windows with Git and Python 3, use PowerShell from the reviewed checkout. This example creates a temporary profile. Check each command before continuing. Keep the directory only as long as needed.
+
+```powershell
+$dir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$rev = git rev-parse HEAD
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev --apply
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev --verify
+py -3 -B scripts/harness.py doctor --home $dir.FullName --revision $rev
+```
+
+In Cloud without Make or with an older pin, use Python from the project root. Separate installation and verification into the same phases described above.
+
+```sh
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
+python3 "$HARNESS_CHECKOUT/scripts/harness.py" doctor --project "$PWD"
+```

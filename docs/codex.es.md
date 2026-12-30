@@ -20,7 +20,7 @@ instala las reglas comunes en `~/.codex/AGENTS.md`, los tres perfiles TOML en
 Las reglas y los comandos propios del proyecto se mantienen en su `AGENTS.md`.
 
 En ambos recorridos, ejecuta primero la previsualización, revisa cuántos archivos
-se instalarán y usa `--apply` para escribirlos. Después, `--verify` comprueba
+se instalarán y usa `make install` con `APPLY=1` para escribirlos. Después, `make verify` comprueba
 que los archivos instalados coinciden con la revisión elegida. Repetir la
 instalación de la misma revisión conserva los archivos idénticos. Si el
 instalador detecta contenido distinto, un enlace simbólico de destino o un
@@ -28,15 +28,17 @@ instalador detecta contenido distinto, un enlace simbólico de destino o un
 
 ## Instalación en Codex local
 
-Desde la raíz del checkout revisado del arnés, selecciona la revisión con
-`--revision`. Este recorrido funciona sin crear un manifiesto de proyecto.
+En Linux o WSL con Bash y GNU Make, ejecuta `make quickstart` en el checkout revisado para probar un perfil temporal que se elimina al terminar. Para un perfil persistente elige una carpeta existente. El ejemplo apunta al perfil personal. Revisa la vista previa antes de instalar. Solo la orden con `APPLY=1` escribe.
 
 ```sh
 rev=$(git rev-parse HEAD)
-python3 scripts/install-codex.py --revision "$rev"
-python3 scripts/install-codex.py --revision "$rev" --apply
-python3 scripts/install-codex.py --revision "$rev" --verify
+make preview PROFILE="$HOME" REVISION="$rev"
+make install PROFILE="$HOME" REVISION="$rev" APPLY=1
+make verify PROFILE="$HOME" REVISION="$rev"
+make profile-doctor PROFILE="$HOME" REVISION="$rev"
 ```
+
+Sin Make o con un pin anterior, consulta [Python y PowerShell](#sin-make). Para [paquetes opcionales](skill-bundle.es.md), usa un checkout revisado compatible con `make bundle` sin cambiar el pin.
 
 Abre una sesión nueva de un cliente compatible con subagentes personalizados.
 Pide que delegue la revisión de un diff a `reviewer`. Sus comandos locales se
@@ -107,9 +109,9 @@ reglas compartidas.
 
    ```sh
    # Después de comprobar que el script coincide con el código revisado:
-   python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
+   make -C "$HARNESS_CHECKOUT" preview PROJECT="$PWD" PROFILE="$HOME"
    # Ejecuta la instalación sólo después de revisar la previsualización:
-   python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
+   make -C "$HARNESS_CHECKOUT" install PROJECT="$PWD" PROFILE="$HOME" APPLY=1
    ```
 
 ### Inicio explícito de cada tarea en Codex Cloud
@@ -120,12 +122,12 @@ globales ni la skill se descubrieron de forma nativa al empezar. Tampoco se
 pudo invocar Start skill directamente. La comprobación manual sí pudo leer
 los archivos preparados, el SHA completo y las instrucciones del proyecto.
 
-Publica la configuración y abre una **tarea nueva**. Comprueba qué agentes
+Usa **Save and publish** si procede para publicar la configuración y abre una **tarea nueva**. Comprueba qué agentes
 expone la tarea antes de delegar. Desde la raíz del
 proyecto, ejecuta:
 
 ```sh
-python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
+make -C "$HARNESS_CHECKOUT" verify PROJECT="$PWD" PROFILE="$HOME"
 ```
 
 Después de verificar, pide a Codex que lea las reglas comunes y locales desde
@@ -163,9 +165,7 @@ estar en un commit posterior, incluso si el proyecto aún usa la versión de
 seis skills sin perfiles TOML. El instalador sigue exigiendo el SHA exacto.
 
 ```sh
-python3 scripts/harness.py doctor --project "$PROYECTO"
-# Para una instalación local sin manifiesto
-python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
+make profile-doctor PROJECT="$PROYECTO" PROFILE="$HOME"
 ```
 
 - `--home` es la carpeta que contiene `.codex/` y `.agents/`. Por defecto
@@ -309,3 +309,26 @@ de integrar, repite el proceso indicando el SHA anterior como destino.
 Fuentes de OpenAI: [Entornos en la nube](https://learn.chatgpt.com/docs/environments/cloud-environments),
 [descubrimiento de AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 y [ubicaciones de skills](https://learn.chatgpt.com/docs/build-skills).
+
+
+## Sin Make
+
+Para Windows con Git y Python 3, usa PowerShell desde el checkout revisado. Ejemplo con perfil temporal. Verifica el resultado de cada orden antes de continuar. Conserva el directorio solo mientras lo necesites.
+
+```powershell
+$dir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$rev = git rev-parse HEAD
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev --apply
+py -3 -B scripts/install-codex.py --home $dir.FullName --revision $rev --verify
+py -3 -B scripts/harness.py doctor --home $dir.FullName --revision $rev
+```
+
+En Cloud sin Make o con un pin anterior, usa Python desde la raíz del proyecto. Separa instalación y verificación en las mismas fases indicadas arriba.
+
+```sh
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
+python3 "$HARNESS_CHECKOUT/scripts/harness.py" doctor --project "$PWD"
+```
