@@ -14,7 +14,7 @@ Si alternas entre repositorios o trabajas con varios agentes, puedes compartir e
 
 - **Corregir un fallo.** Pide a `developer` que reproduzca el error con una prueba, lo corrija y vuelva a ejecutar las comprobaciones del proyecto.
 - **Revisar el cambio.** Pide a `reviewer` que busque regresiones, pruebas ausentes y lógica duplicada. Trabaja en modo de solo lectura.
-- **Planificar una funcionalidad.** Usa `/ship <funcionalidad>` en OpenCode o pide a Codex que use [ship-change](skills/ship-change/SKILL.md) para preparar la especificación, las tareas y la revisión.
+- **Elegir según el riesgo.** Corrige errores sencillos directamente. Para cambios habituales, revisa un plan breve antes de editar. Usa [ship-change](skills/ship-change/SKILL.md) para cambios críticos o coordinados. En OpenCode, `/ship <funcionalidad>` sigue las mismas reglas.
 - **Comprobar un proyecto.** [Verifica el perfil fijado](docs/codex.es.md#diagnóstico-por-proyecto) y previsualiza la actualización. La presencia de archivos por sí sola no demuestra que se haya activado una skill.
 
 <a name="codex-local-y-codex-cloud"></a>

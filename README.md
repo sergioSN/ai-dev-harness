@@ -17,7 +17,7 @@ If you switch between repositories or work with several agents, you can share a 
 
 - **Fix a bug.** Ask `developer` to reproduce the failure with a test, implement the fix and rerun the project's checks.
 - **Review the diff.** Ask the read-only `reviewer` to look for regressions, missing tests and duplicated logic.
-- **Plan a larger change.** Run `/ship <feature>` in OpenCode or ask Codex to use [ship-change](skills/ship-change/SKILL.md) for the spec, tasks and review.
+- **Choose by risk.** Fix simple issues directly. For everyday changes, review a short plan before editing. Use [ship-change](skills/ship-change/SKILL.md) for critical or coordinated changes. OpenCode’s `/ship <feature>` follows the same rules.
 - **Check a project.** [Verify the pinned profile](docs/codex.md#project-diagnostics) and preview an update before adopting it. Matching files alone cannot prove skill activation.
 
 <a name="instalar"></a>

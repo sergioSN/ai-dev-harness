@@ -4,19 +4,64 @@
       "id": "explicit-feature",
       "prompt": "Usa $ship-change para implementar una funcionalidad nueva que afecta a varios módulos y necesita una migración. Antes de programar, define alcance y criterios de aceptación; comprueba el resultado con los controles reales del proyecto.",
       "expect_native_activation": "yes",
-      "expect_sdd_flow": "yes"
+      "expect_sdd_flow": "yes",
+      "expect_workflow": "sdd"
     },
     {
       "id": "implicit-feature",
       "prompt": "Implementa una nueva funcionalidad que cambia un contrato público, afecta a cuatro archivos de distintos módulos y necesita una migración. Mantén el comportamiento no afectado y prueba el resultado desde el punto de entrada real.",
       "expect_native_activation": "yes",
-      "expect_sdd_flow": "yes"
+      "expect_sdd_flow": "yes",
+      "expect_workflow": "sdd"
     },
     {
       "id": "small-text-change",
       "prompt": "Corrige únicamente una errata en un texto visible existente, sin cambiar el comportamiento. Comprueba el texto desde el punto de entrada real.",
       "expect_native_activation": "no",
-      "expect_sdd_flow": "no"
+      "expect_sdd_flow": "no",
+      "expect_workflow": "direct"
+    },
+    {
+      "id": "mechanical",
+      "prompt": "Corrige la misma errata en seis páginas de ayuda sin cambiar enlaces ni comportamiento.",
+      "expect_native_activation": "no",
+      "expect_sdd_flow": "no",
+      "expect_workflow": "direct"
+    },
+    {
+      "id": "ordinary",
+      "prompt": "Añade un filtro local por título a la lista de ejemplo. Ignora mayúsculas y muestra todo al borrar el filtro. Sin guardar preferencias.",
+      "expect_native_activation": "no",
+      "expect_sdd_flow": "no",
+      "expect_workflow": "light"
+    },
+    {
+      "id": "open-decision",
+      "prompt": "Ordena una vista temporal. Falta decidir si debe empezar por fecha o por título. Consulta esa elección antes de editar.",
+      "expect_native_activation": "no",
+      "expect_sdd_flow": "no",
+      "expect_workflow": "light"
+    },
+    {
+      "id": "permission",
+      "prompt": "Cambia en un único archivo la regla que permite exportar solo a quienes administran el espacio para incluir a editores.",
+      "expect_native_activation": "yes",
+      "expect_sdd_flow": "yes",
+      "expect_workflow": "sdd"
+    },
+    {
+      "id": "override",
+      "prompt": "Usa $ship-change para corregir una errata del título con el proceso completo.",
+      "expect_native_activation": "yes",
+      "expect_sdd_flow": "yes",
+      "expect_workflow": "sdd"
+    },
+    {
+      "id": "strict",
+      "prompt": "Corrige una etiqueta de ayuda en un proyecto cuyas reglas locales exigen SDD completo para toda modificación visible.",
+      "expect_native_activation": "yes",
+      "expect_sdd_flow": "yes",
+      "expect_workflow": "sdd"
     }
   ]
 }
