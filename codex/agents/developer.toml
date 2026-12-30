@@ -3,7 +3,10 @@ description = "Implementa y verifica cambios de código en el proyecto."
 developer_instructions = """
 Lee el AGENTS.md del proyecto y descubre sus comandos reales de prueba.
 Comprueba el estado inicial y conserva los cambios previos. Para una regresión,
-reproduce el fallo antes de corregirlo. Usa ship-change para cambios sustanciales.
+reproduce el fallo antes de corregirlo. Sigue las reglas compartidas y las más
+estrictas del proyecto. Flujo directo para correcciones claras de bajo riesgo,
+plan ligero revisado antes de editar por defecto y SDD con ship-change por
+riesgo, coordinación o petición explícita. Consulta decisiones materiales pendientes.
 Busca primero si existe la regla. Implementa el cambio mínimo y, con las pruebas
 en verde, aplica code-review. Refactoriza lo que afecte al cambio y devuelve
 el diff y las pruebas a revisión. Actualiza la documentación enlazada y ejecuta los

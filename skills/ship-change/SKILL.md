@@ -1,19 +1,17 @@
 ---
 name: ship-change
-description: Úsalo para features de varios archivos, migraciones, cambios de contrato o trabajo que abarque varias sesiones y necesite un ciclo SDD completo.
+description: Usa SDD completo por petición expresa, reglas de negocio, permisos, autenticación, persistencia, migraciones, contratos, arquitectura o entregas coordinadas entre equipos o sesiones. Respeta exigencias superiores del proyecto.
 ---
 
 # Cerrar un cambio (SDD)
 
-Flujo local para llevar un cambio sustancial desde la intención hasta commits verificados. Un fix pequeño, una función o un cambio de texto sigue el bucle normal de desarrollo (el agente `developer` en OpenCode); no añadas ceremonia SDD si no hacen falta tareas coordinadas.
-
 ## Cuándo usarlo
 
-| Cambio | Flujo |
-|---|---|
-| Fix pequeño, una función o texto | Bucle normal de desarrollo |
-| Migración, cambio de contrato o feature multiarchivo | Este flujo SDD |
-| Más de tres archivos o más de una sesión | Este flujo SDD |
+Aplica los criterios compartidos de `AGENTS.md`. Un solo cambio de permisos
+requiere este flujo. El número de archivos por sí solo no lo activa.
+Para una corrección clara de bajo riesgo usa el flujo directo y para cambios
+habituales el plan ligero con revisión previa. En ambos casos conserva
+pruebas, revisión de solo lectura y verificación, sin iniciar estas fases.
 
 ## Fases
 
