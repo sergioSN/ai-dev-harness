@@ -117,3 +117,23 @@ class PairTests(unittest.TestCase):
         pair["without"]["native_activation"]["state"] = "unknown"
         self.check(pair, 3)
         self.check({}, 2, "--catalog")
+
+    def test_hallmark_catalog_and_documented_selection(self):
+        data = json.loads((ROOT / "catalog.json").read_bytes())
+        self.check(data, 0, "--catalog")
+        entry = data["hallmark"]
+        self.assertEqual(entry["license"], "MIT")
+        self.assertEqual(entry["source"], "https://github.com/Nutlope/hallmark")
+        self.assertEqual(entry["validator"], "skills/hallmark/scripts/sloplint.mjs")
+        self.assertFalse((ROOT.parent / "skills/hallmark").exists())
+        base = f'{entry["source"]}/tree/{entry["revision"]}/skills/hallmark'
+        for guide in ("NOTES.md", "NOTAS.md"):
+            text = (ROOT.parent / guide).read_text()
+            self.assertIn(f"({base})", text)
+            self.assertIn(f"({base}/references/themes)", text)
+            self.assertIn("DESIGN.md", text)
+            for task, expected in (("new-page", "hallmark"), ("audit", "hallmark audit"),
+                                   ("redesign", "hallmark redesign"), ("small-edit", "none")):
+                rows = [line for line in text.splitlines() if line.startswith(f"| `{task}` |")]
+                self.assertEqual(len(rows), 1)
+                self.assertTrue(rows[0].endswith(f"| `{expected}` |"), rows[0])

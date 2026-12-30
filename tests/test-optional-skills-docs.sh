@@ -11,6 +11,7 @@ fail() {
 
 for file in README.md README.es.md NOTES.md NOTAS.md; do
   for url in \
+    'https://github.com/Nutlope/hallmark' \
     'https://github.com/pbakaus/impeccable' \
     'https://github.com/mattpocock/skills'; do
     grep -Fq "$url" "$REPO_DIR/$file" || fail "$file does not reference $url"
@@ -35,8 +36,8 @@ for file in NOTES.md NOTAS.md; do
   grep -Fq 'triage' "$REPO_DIR/$file" || fail "$file omits the optional triage skill"
 done
 
-for file in Makefile opencode.jsonc scripts/check.sh; do
-  if grep -qiE 'impeccable|mattpocock/skills' "$REPO_DIR/$file"; then
+for file in Makefile opencode.jsonc scripts/check.sh scripts/harness_profile.py scripts/install-codex.py; do
+  if grep -qiE 'hallmark|impeccable|mattpocock/skills' "$REPO_DIR/$file"; then
     fail "$file turns an optional skills catalog into setup/config/check dependency"
   fi
 done

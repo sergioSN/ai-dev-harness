@@ -58,7 +58,7 @@ Keep required gates and [routine limits](../docs/routine-policy.md) independent.
 Catalog keys identify skills. Each entry requires a project_type, HTTPS GitHub
 source, full lowercase commit revision, license (Apache-2.0, MIT or BSD-3-Clause),
 project-opt-in scope, only read-synthetic-output permission and a validator
-under skills/&lt;key&gt;/scripts/ ending in .mjs or .py. The plugin entry is
+under skills/&lt;key&gt;/scripts/ ending in .mjs or .py. The plugin and [Hallmark](../NOTES.md#hallmark) entries are
 inventory only. New cases require reviewed code. Schema checks cannot verify
 provenance or enforce a sandbox.
 

@@ -156,11 +156,40 @@ pero no se convierten por eso en dependencias de `make setup`.
 
 El README recomienda [Matt Pocock](https://github.com/mattpocock/skills) para
 capacidades adicionales (por ejemplo `improve-codebase-architecture`, `triage`
-y `retro`) e [Impeccable](https://github.com/pbakaus/impeccable) para trabajo de
-UI. La recomendación no es un requisito del arnés: `make setup`, `make check` y
+y `retro`) e [Impeccable](https://github.com/pbakaus/impeccable) para pulir
+la interfaz y mantener su coherencia. La recomendación no es un requisito del arnés: `make setup`, `make check` y
 `/ship` funcionan con las skills versionadas localmente. Además, las prácticas
 seleccionadas de Matt Pocock ya están adaptadas como skills locales; no se
 necesita instalar otra copia para completar el flujo SDD.
+
+#### Hallmark
+
+[Hallmark 2.0.0](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) (MIT) es una sola skill opcional de dirección visual.
+Sus [50 temas](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark/references/themes) son referencias dentro de `skills/hallmark/`.
+En Codex u OpenCode, habilítala solo por proyecto y comprueba que `hallmark`
+esté visible antes de pedirla. El [catálogo](evals/catalog.json) fija la
+revisión sin instalarla. Respeta las reglas del proyecto y del arnés y conserva
+`DESIGN.md`. Cada auditoría o rediseño de un producto existente requiere
+una petición expresa. La auditoría solo informa de los hallazgos.
+
+| Caso | Petición ficticia tras habilitarla | Selección esperada |
+|---|---|---|
+| `new-page` | Diseña una página nueva para un banco de semillas. | `hallmark` |
+| `audit` | Hallmark, audita la lista de semillas sin editar. | `hallmark audit` |
+| `redesign` | Hallmark, rediseña la lista y conserva los filtros. | `hallmark redesign` |
+| `small-edit` | Corrige una errata en un botón existente. | `none` |
+
+Comprueba la selección real por separado. Mantén desactivados los hooks,
+Together, Inspo y las descargas. La generación de imágenes puede enviar
+peticiones externas, las herramientas de temas pueden descargar imágenes y
+el navegador puede cargar contenido remoto. Revisa por separado los derechos
+de imágenes y fuentes antes de reutilizarlas.
+
+El validador opcional `scripts/sloplint.mjs` puede escribir informes. Considera
+solo una ejecución revisada y aislada con datos sintéticos y almacenamiento
+temporal, sin red, credenciales, renderizado ni URL. No es automático.
+Registra `not_run` si se omitió, `unknown` si falta evidencia y `pass` solo
+tras comprobar el éxito.
 
 ### 2. `codegraph install` no entendería la config ni aguantaría el symlink
 
