@@ -18,7 +18,7 @@ proyectos:
 | Agente `developer` | Implementa, refactoriza y verifica el cambio con pruebas y documentación sincronizada |
 | Agente `reviewer` | Revisa en solo lectura. Tiene denegadas la edición y la delegación. La shell admite dos consultas concretas de `git diff` |
 | Agente `janitor` | Limpia lo que deja una rama mergeada: worktree, rama local, rama remota y sesiones. Borra, así que primero informa |
-| Skill `ship-change` | El SDD completo (spec → plan → tareas con briefs → review → ledger) para cambios grandes |
+| Skill `ship-change` | El SDD completo (spec → plan → tareas con briefs → review → ledger) para cambios críticos o coordinados |
 | Comando `/ship` | Arranca el bucle con el estado de git ya en el prompt |
 
 No los reimplementes ni los describas de memoria: están versionados aquí, y este
@@ -32,9 +32,28 @@ agente global define el bucle, no los comandos de tu proyecto.
 ## Flujo compartido de desarrollo
 
 Lee primero las reglas específicas y el estado del proyecto. Conserva cambios
-previos. Para cambios pequeños, reproduce o define una comprobación antes de
-editar y verifica el resultado en el punto de entrada real. Para cambios
-sustanciales usa `ship-change`; las skills `tdd`, `diagnosing-bugs`,
+previos. Elige el flujo antes de editar según el riesgo y las decisiones,
+sin usar el número de archivos como umbral. Respeta requisitos más estrictos
+del proyecto y vuelve a evaluar si cambia el alcance.
+
+- **SDD completo** con `ship-change` si se pide expresamente o se modifican
+  reglas de negocio, permisos, autenticación, datos persistentes, migraciones,
+  contratos o arquitectura. También si hay que coordinar entregas entre
+  equipos o sesiones. Basta un archivo crítico.
+- **Directo** para correcciones claras y de bajo riesgo, incluida una misma
+  errata en varias páginas. Reproduce el fallo o define la comprobación.
+- **Plan ligero** por defecto para el resto. Antes de editar, comparte y
+  revisa un plan breve en la conversación con objetivo, alcance y exclusiones,
+  criterios verificables, riesgos, preguntas materiales y cómo comprobarlo.
+  No requiere crear documentos SDD.
+
+En cualquier nivel, detén el trabajo afectado y consulta las decisiones
+pendientes que cambien el comportamiento. Reutiliza las decisiones y el plan
+ya autorizados sin pedir otra aprobación. Si una rutina no puede consultar,
+déjala pendiente. Conserva sus límites y permisos.
+
+Aplica pruebas primero cuando corresponda y verifica en el punto de entrada
+real. Las skills `tdd`, `diagnosing-bugs`,
 `codebase-design`, `code-review` y `verification` son el flujo común.
 No dependas de lanzadores ni de nombres de agente para ejecutar ese flujo.
 
