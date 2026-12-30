@@ -12,31 +12,40 @@ Si alternas entre repositorios o trabajas con varios agentes, puedes compartir e
 
 ## Cómo se trabaja con el arnés
 
-- **Corregir un fallo.** Pide a `developer` que reproduzca el error con una prueba, lo corrija y vuelva a ejecutar las comprobaciones del proyecto.
-- **Revisar el cambio.** Pide a `reviewer` que busque regresiones, pruebas ausentes y lógica duplicada. Trabaja en modo de solo lectura.
-- **Elegir según el riesgo.** Corrige errores sencillos directamente. Para cambios habituales, revisa un plan breve antes de editar. Usa [ship-change](skills/ship-change/SKILL.md) para cambios críticos o coordinados. En OpenCode, `/ship` se adapta al riesgo. Pide SDD completo en `/ship` o invoca `ship-change` para usarlo incluso en una errata.
-- **Comprobar un proyecto.** [Verifica el perfil fijado](docs/codex.es.md#diagnóstico-por-proyecto) y previsualiza la actualización. La presencia de archivos por sí sola no demuestra que se haya activado una skill.
+**Ejemplo.** Una búsqueda pierde el filtro al volver atrás. Pide a `developer` una prueba que reproduzca el fallo y el cambio mínimo. Pide a `reviewer` que revise el diff sin editar y repite las pruebas del proyecto. `janitor` puede proponer una limpieza tras la integración, siempre con confirmación.
+
+| Skills incluidas | Para qué sirven |
+| --- | --- |
+| `diagnosing-bugs` · `tdd` | Aislar la causa y avanzar con pruebas pequeñas |
+| `codebase-design` · `ship-change` | Revisar interfaces y coordinar entregas con SDD completo |
+| `code-review` · `verification` | Detectar regresiones y comprobar resultados antes de dar el trabajo por terminado |
+
+Una corrección clara puede ir directa. Para el trabajo habitual, revisa un plan breve. Reserva el [SDD completo](skills/ship-change/SKILL.md) para riesgos críticos, cambios coordinados o petición expresa. `/ship` adapta el flujo en OpenCode. Pide SDD completo en `/ship` o invoca `ship-change` incluso para una errata.
 
 <a name="codex-local-y-codex-cloud"></a>
 <a name="opencode-y-openchamber"></a>
 
 ## Instalar
 
-Con Git, Python 3 y Bash, prueba el adaptador de Codex en un directorio temporal vacío. Revisa el código antes de ejecutar los scripts.
+En Linux o WSL con Git, Bash, GNU Make y Python 3, revisa el código antes de ejecutar la prueba.
 
 ```sh
 git clone https://github.com/sergioSN/ai-dev-harness.git
 cd ai-dev-harness
-profile=$(mktemp -d) || exit 1
-rev=$(git rev-parse HEAD)
-python3 -B scripts/install-codex.py --revision "$rev" --home "$profile" --apply
-python3 -B scripts/harness.py doctor --revision "$rev" --home "$profile"
+make quickstart
+make help
 ```
 
-La prueba verifica un perfil temporal con seis skills y tres roles de agente. El perfil activo queda intacto. Para el uso habitual, elige una instalación.
+La prueba instala, verifica y diagnostica un perfil temporal que se elimina al salir. No toca el perfil activo. Usa `make docs` para localizar las guías.
 
-- [Codex local](docs/codex.es.md#instalación-en-codex-local) o [Codex Cloud](docs/codex.es.md#contrato-de-un-proyecto). Fija una revisión comprobada y verifícala en una sesión nueva.
-- [OpenCode v2 y OpenChamber opcional](NOTAS.md#guía-de-instalación-de-opencode). Revisa primero los requisitos y la [configuración](opencode.jsonc). `make setup` cambia enlaces globales e instala herramientas.
+| Entorno | Siguiente paso |
+| --- | --- |
+| [Codex local y Windows](docs/codex.es.md#instalación-en-codex-local) | Previsualiza con `make preview PROFILE="$HOME" REVISION="$(git rev-parse HEAD)"`. |
+| [Codex Cloud](docs/codex.es.md#contrato-de-un-proyecto) | Fija un commit por proyecto. Verifica el perfil al empezar cada tarea. |
+| [OpenCode](NOTAS.md#guía-de-instalación-de-opencode) | Revisa [la configuración](opencode.jsonc). `make setup` cambia enlaces globales e instala herramientas. |
+| [OpenChamber](NOTAS.md#uso-de-los-lanzadores-de-opencode-y-openchamber) | Usa el catálogo del OpenCode conectado. |
+
+[El diagnóstico](docs/codex.es.md#diagnóstico-por-proyecto) compara el perfil con el pin del proyecto. Comprueba el catálogo en el cliente y el uso en la sesión. La instalación no garantiza activación.
 
 <a name="comprobar-y-actualizar-el-arnés-de-un-proyecto"></a>
 <a name="uso-de-los-lanzadores-de-opencode-y-openchamber"></a>
@@ -49,6 +58,12 @@ La prueba verifica un perfil temporal con seis skills y tres roles de agente. El
 [Actualizaciones](docs/codex.es.md#actualización-asistida) · [Lanzadores](NOTAS.md#uso-de-los-lanzadores-de-opencode-y-openchamber) · [Copias de sesiones](NOTAS.md#sincronizar-copias-de-sesiones-wslwindows) · [Diagnóstico](NOTAS.md#si-algo-falla) · [Límites de las rutinas](docs/routine-policy.es.md)
 
 **Skills opcionales.** No hace falta instalar skills externas. Puedes consultar [improve-codebase-architecture](https://github.com/mattpocock/skills) para arquitectura, [Impeccable](https://github.com/pbakaus/impeccable) para dar coherencia a la interfaz y [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) para páginas nuevas. [Ejemplos de diseño](NOTAS.md#hallmark)
+
+[Paquetes opcionales sin conexión](docs/skill-bundle.es.md)
+
+## Contribuir
+
+Consulta [qué archivos, guías y pruebas actualizar](CONTRIBUTING.es.md) según el cambio.
 
 <a name="notas"></a>
 <a name="licencia"></a>

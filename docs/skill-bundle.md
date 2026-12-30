@@ -45,6 +45,14 @@ preview first. Only after approval add apply and verify to the Install script.
 ```sh
 set -eu
 digest=938942b15bab94541cdfb7a508e255a28a5b6de77057111d46b7396bcfd4875a
+make bundle PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME"
+make bundle PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME" APPLY=1 CATALOG_CHECKED=1
+make bundle-verify PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME"
+```
+
+Run the commands above from the reviewed harness checkout or, without Make, use this alternative with the same digest.
+
+```sh
 check_skill() {
   python3 -B "$TOOL" "$BUNDLE" writing-for-agents "$digest" --project "$PROJECT" --runtime "$RUNTIME" "$@"
 }

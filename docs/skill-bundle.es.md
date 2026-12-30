@@ -49,6 +49,14 @@ al Install script.
 ```sh
 set -eu
 digest=938942b15bab94541cdfb7a508e255a28a5b6de77057111d46b7396bcfd4875a
+make bundle PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME"
+make bundle PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME" APPLY=1 CATALOG_CHECKED=1
+make bundle-verify PROJECT="$PROJECT" BUNDLE="$BUNDLE" SKILL=writing-for-agents DIGEST="$digest" RUNTIME="$RUNTIME"
+```
+
+Desde el checkout revisado del arnés, usa los comandos anteriores o, sin Make, esta alternativa con el mismo hash.
+
+```sh
 check_skill() {
   python3 -B "$TOOL" "$BUNDLE" writing-for-agents "$digest" --project "$PROJECT" --runtime "$RUNTIME" "$@"
 }

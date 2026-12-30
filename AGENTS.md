@@ -312,3 +312,11 @@ con "missing separator". No lo deduzcas del aspecto del fichero: ejecútalo.
 `git commit -m "..."` con PowerShell expande `$HOME` dentro de las comillas y
 te commitea una ruta nueva. Escribe el mensaje a un fichero temporal y usa
 `git commit -F <fichero>`.
+
+## Contribuciones a este repositorio
+
+Solo al modificar ai-dev-harness, sigue [la matriz de contribución](CONTRIBUTING.es.md).
+En el mismo cambio, sincroniza CLI y Makefile con la ayuda, README, guías EN/ES y pruebas.
+Para perfiles, skills o agentes revisa además fuentes, manifiestos, instalación y diagnóstico.
+Para configuración revisa compatibilidad y pins. Para seguridad o licencias revisa reglas,
+procedencia y THIRD_PARTY_NOTICES.md. Las interfaces de producto van en sus propios repositorios.

@@ -1,0 +1,115 @@
+"""Exercise the documented GNU Make entry points without a client or network."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = "https://github.com/sergioSN/ai-dev-harness"
+
+
+class MakeTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+        self.home = self.base / "home"
+        self.home.mkdir()
+        self.env = dict(HOME=str(self.home), PATH="/usr/bin:/bin", GIT_ALLOW_PROTOCOL="file",
+                        GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{ROOT.as_uri()}.insteadOf",
+                        GIT_CONFIG_VALUE_0=URL + ".git")
+
+    def command(self, cwd, *args, ok=True, **env):
+        run = subprocess.run(args, cwd=cwd, env={**self.env, **env}, timeout=40,
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode == 0, ok, run.stderr + run.stdout)
+        return run.stdout
+
+    def test_guides(self):
+        help_text = self.command(ROOT, "make")
+        self.assertIn("ai-dev-harness", help_text)
+        self.assertEqual(help_text, self.command(ROOT, "make", "help"))
+        self.command(ROOT, "make", "docs")
+        seen = {}
+        for stem in ("README", "docs/codex", "docs/skill-bundle", "CONTRIBUTING"):
+            for suffix in (".md", ".es.md"):
+                path = ROOT / (stem + suffix)
+                text = path.read_text()
+                targets = set(re.findall(r'(?:^ *|`)make (?:-C "\$HARNESS_CHECKOUT" )?([a-z][a-z-]+)', text, re.M))
+                for target in targets:
+                    self.assertIn(target, help_text.split())
+                    self.command(ROOT, "make", "-n", target)
+                self.assertEqual(targets, seen.setdefault(stem, targets))
+                for link in re.findall(r'\]\(([^)]+)\)', text):
+                    if "://" in link:
+                        continue
+                    file, _, anchor = link.partition("#")
+                    target = path.parent / file if file else path
+                    self.assertTrue(target.exists(), link)
+                    if anchor:
+                        source = target.read_text()
+                        headings = re.findall(r"^#+ (.+)$", source, re.M)
+                        slugs = [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings]
+                        self.assertTrue(anchor in slugs or f'name="{anchor}"' in source, link)
+        for alias, full in (("web", "openchamber-web"), ("desktop", "openchamber-desktop")):
+            self.assertIn(f"{alias}: {full} ", (ROOT / "Makefile").read_text())
+        self.command(ROOT, "make", "-n", "setup", "link", "check", "doctor", "compat",
+                     "opencode", "opencode-web", "desktop", "web")
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_readme_and_project(self):
+        commands = [f"git clone {URL}.git", "cd ai-dev-harness", "make quickstart", "make help"]
+        for file in ("README.md", "README.es.md"):
+            self.assertEqual((ROOT / file).read_text().split("```sh\n")[1].split("```")[0].splitlines(), commands)
+        for name in ("plain", "with space"):
+            folder = self.base / name
+            folder.mkdir()
+            self.command(folder, *commands[0].split())
+            repo = folder / "ai-dev-harness"
+            self.assertIn("17 ficheros", self.command(repo, "make", "quickstart"))
+            self.command(repo, "make", "help")
+            rev = self.command(repo, "git", "rev-parse", "HEAD").strip()
+            profile = folder / "profile"
+            project = folder / "project"
+            profile.mkdir()
+            project.mkdir()
+            (project / "AGENTS.md").write_text("# Example")
+            (project / ".harness-lock.json").write_text(json.dumps(dict(source=URL, revision=rev)))
+            args = [f"PROFILE={profile}", f"PROJECT={project}"]
+            self.command(repo, "make", "preview", *args)
+            self.command(repo, "make", "install", *args, ok=False, APPLY="1")
+            for key in ("PROJECT", "REVISION"):
+                self.command(repo, "make", "install", "APPLY=1", f"PROFILE={profile}",
+                             key + '=$(error expansion)"; touch sentinel; #', ok=False)
+                self.assertFalse((repo / "sentinel").exists())
+            self.assertEqual(list(profile.iterdir()), [])
+            self.command(repo, "make", "install", *args, "APPLY=1")
+            self.command(repo, "make", "verify", *args)
+            self.command(repo, "make", "profile-doctor", f"PROFILE={profile}", f"REVISION={rev}")
+            self.command(repo, "make", "verify", *args, "REVISION=" + "0"*40, ok=False)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_optional(self):
+        bundle = self.base / "offline bundle"
+        payload = bundle / "payload"
+        payload.mkdir(parents=True)
+        (payload / "SKILL.md").write_text("---\nname: sample\ndescription: Check labels\n---\nExample")
+        (payload / "LICENSE").write_text("Fixture")
+        raw = json.dumps(dict(version=1, mode="alternative", source="https://github.com/example/sample",
+                              revision="b"*40, name="sample", license="MIT",
+                              files={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in payload.iterdir()})).encode()
+        (bundle / "manifest.json").write_bytes(raw)
+        project = self.base / "project"
+        project.mkdir()
+        args = [f"PROJECT={project}", f"BUNDLE={bundle}", "RUNTIME=opencode", "SKILL=sample",
+                "DIGEST=" + hashlib.sha256(raw).hexdigest()]
+        self.command(ROOT, "make", "bundle", *args)
+        self.command(ROOT, "make", "bundle", *args, "APPLY=1", ok=False)
+        self.assertEqual(list(project.iterdir()), [])
+        self.command(ROOT, "make", "bundle", *args, "APPLY=1", "CATALOG_CHECKED=1")
+        self.command(ROOT, "make", "bundle-verify", *args)
