@@ -125,6 +125,8 @@ def main():
         require(args.project or not (args.apply or args.verify))
         status = "unchecked"
         if args.project:
+            require(args.project != args.bundle and args.project not in args.bundle.parents
+                    and args.bundle not in args.project.parents)
             status = install(args.project, args.name, data, args.apply, args.verify, args.runtime)
     except (OSError, ValueError, RuntimeError, TypeError):
         print("Bundle or destination rejected", file=sys.stderr)

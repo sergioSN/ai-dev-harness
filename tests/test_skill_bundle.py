@@ -71,8 +71,10 @@ class BundleTests(unittest.TestCase):
             self.meta = original
 
     def test_links_extras_type_size_and_hash(self):
-        (self.root / ".agents").symlink_to(self.payload, target_is_directory=True)
-        self.cli("--project", self.root, "--apply")
+        project = self.root / "linked"
+        project.mkdir()
+        (project / ".agents").symlink_to(self.payload, target_is_directory=True)
+        self.cli("--project", project, "--apply")
         self.assertFalse((self.payload / "skills").exists())
         extra = self.payload / "hook.sh"
         extra.touch()
@@ -131,3 +133,9 @@ class BundleTests(unittest.TestCase):
         self.cli("--project", project, "--apply", runtime="opencode", ok=True)
         self.assertTrue((project / ".opencode/skills/label-check/SKILL.md").is_file())
         self.assertFalse((project / ".agents").exists())
+
+    def test_disjoint_roots(self):
+        for project in (self.root, self.bundle, self.payload):
+            self.cli("--project", project, "--apply")
+            self.assertFalse((project / ".agents").exists())
+            self.cli(ok=True)
