@@ -9,8 +9,12 @@ description: Usa SDD completo por petición expresa, reglas de negocio, permisos
 
 Aplica los criterios compartidos de `AGENTS.md`. Un solo cambio de permisos
 requiere este flujo. El número de archivos por sí solo no lo activa.
-Para una corrección clara de bajo riesgo usa el flujo directo y para cambios
-habituales el plan ligero con revisión previa. En ambos casos conserva
+Usa SDD completo incluso en una errata si el usuario lo pide, si invoca
+`ship-change` o si una regla del proyecto lo exige.
+
+Solo si no se cumple ningún criterio de SDD, usa el flujo directo para una
+corrección clara de bajo riesgo o el plan ligero con revisión previa para
+cambios habituales. En ambos casos conserva
 pruebas, revisión de solo lectura y verificación, sin iniciar estas fases.
 
 ## Fases
