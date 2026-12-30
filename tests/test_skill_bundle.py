@@ -1,0 +1,133 @@
+"""Offline CLI tests with synthetic skills and disposable projects."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/skill_bundle.py"
+
+
+class BundleTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.bundle = self.root / "bundle"
+        self.payload = self.bundle / "payload"
+        self.payload.mkdir(parents=True)
+        self.file = self.payload / "SKILL.md"
+        self.file.write_text("---\nname: label-check\ndescription: Check sample labels\n---\nCheck spelling.\n")
+        (self.payload / "LICENSE").write_text("Synthetic license fixture")
+        self.meta = dict(version=1, name="label-check", mode="alternative",
+                         source="https://github.com/example/labels", revision="a"*40, license="MIT",
+                         files={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                for p in self.payload.iterdir()})
+
+    def cli(self, *args, ok=False, runtime="codex", name="label-check", digest=None):
+        raw = json.dumps(self.meta).encode()
+        (self.bundle / "manifest.json").write_bytes(raw)
+        if "--project" in args and runtime:
+            args = (*args, "--runtime", runtime)
+        result = subprocess.run([sys.executable, "-B", SCRIPT, self.bundle, name,
+                                 digest or hashlib.sha256(raw).hexdigest(), *args],
+                                capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0 if ok else 2, result.stderr)
+        self.assertNotIn(str(self.root).encode(), result.stderr)
+        return result.stdout
+
+    def test_two_projects(self):
+        self.cli(ok=True)
+        for root in (self.root / "one", self.root / "two"):
+            dest = root / ".agents/skills/label-check"
+            keep = ("AGENTS.md", ".harness-lock.json", ".agents/skills/other/SKILL.md")
+            for file in keep:
+                path = root / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"keep")
+            self.cli("--project", root, ok=True)
+            self.assertFalse(dest.exists())
+            self.cli("--project", root, "--verify")
+            self.assertIn(b"installed", self.cli("--project", root, "--apply", ok=True))
+            self.assertIn(b"identical", self.cli("--project", root, "--apply", ok=True))
+            self.cli("--project", root, "--verify", ok=True)
+            (dest / "SKILL.md").write_bytes(b"local")
+            self.cli("--project", root, "--apply")
+            self.assertEqual((dest / "SKILL.md").read_bytes(), b"local")
+            for file in keep:
+                self.assertEqual((root / file).read_bytes(), b"keep")
+
+    def test_invalid_manifest(self):
+        self.cli(name="other")
+        self.cli(digest="0"*64)
+        for key, value in (("source", "http://example.invalid"), ("revision", "main"),
+                           ("license", ""), ("mode", "automatic"), ("version", True),
+                           ("command", "anything"), ("files", {"../SKILL.md": "a"*64})):
+            original = self.meta
+            self.meta = {**original, key: value}
+            self.cli()
+            self.meta = original
+
+    def test_links_extras_type_size_and_hash(self):
+        (self.root / ".agents").symlink_to(self.payload, target_is_directory=True)
+        self.cli("--project", self.root, "--apply")
+        self.assertFalse((self.payload / "skills").exists())
+        extra = self.payload / "hook.sh"
+        extra.touch()
+        self.cli()
+        extra.unlink()
+        self.file.write_text("wrong")
+        self.cli()
+        self.file.write_bytes(b"x"*262145)
+        self.cli()
+        self.file.unlink()
+        self.file.symlink_to(self.payload / "LICENSE")
+        self.cli()
+        self.file.unlink()
+        self.file.mkdir()
+        self.cli()
+
+    def test_rejects_reserved_names_and_front_matter_mismatch(self):
+        for name in ("tdd", "hallmark", "retro", "impeccable", "../escape"):
+            self.meta["name"] = name
+            self.file.write_text(f"---\nname: {name}\ndescription: Demo\n---\nDemo\n")
+            self.meta["files"]["SKILL.md"] = hashlib.sha256(self.file.read_bytes()).hexdigest()
+            self.cli(name=name)
+        self.meta["name"] = "label-check"
+        self.cli()  # Front matter still disagrees.
+
+    def test_destination_links_and_unexpected_files(self):
+        project = self.root / "project"
+        skills = project / ".agents/skills"
+        skills.mkdir(parents=True)
+        dest = skills / "label-check"
+        dest.symlink_to(self.payload, target_is_directory=True)
+        self.cli("--project", project, "--apply")
+        dest.unlink()
+        self.cli("--project", project, "--apply", ok=True)
+        (dest / "extra.md").touch()
+        self.cli("--project", project, "--verify")
+        self.cli("--project", project, "--apply")
+        self.assertTrue((dest / "extra.md").exists())
+
+    def test_failed_publish_rolls_back_new_directories(self):
+        from unittest.mock import patch
+        with patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import skill_bundle
+        project = self.root / "project"
+        project.mkdir()
+        with patch.object(Path, "rename", side_effect=OSError("synthetic failure")):
+            with self.assertRaises(OSError):
+                skill_bundle.install(project, "label-check", {"SKILL.md": b"text"}, True, False, "codex")
+        self.assertEqual(list(project.iterdir()), [])
+
+    def test_runtime_selection(self):
+        project = self.root / "project"
+        project.mkdir()
+        self.cli("--project", project, "--apply", runtime=None)
+        self.cli("--project", project, "--apply", runtime="openchamber")
+        self.cli("--project", project, "--apply", runtime="opencode", ok=True)
+        self.assertTrue((project / ".opencode/skills/label-check/SKILL.md").is_file())
+        self.assertFalse((project / ".agents").exists())

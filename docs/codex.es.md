@@ -83,6 +83,8 @@ al adquirir el checkout: úsalo sólo si llegó por el conector autorizado desde
 el repositorio canónico o por una copia aprobada de esa misma procedencia, y
 contrasta el SHA completo con el commit que revisaste.
 
+Para un complemento revisado de proyecto, consulta [paquetes sin conexión](skill-bundle.es.md).
+
 Las skills locales en `.agents/skills/` se reservan para procesos propios
 del proyecto. No se copian al repo las reglas ni las skills comunes. No
 elimines reglas locales de despliegue, privacidad, seguridad o pruebas al

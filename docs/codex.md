@@ -67,6 +67,8 @@ Revision updates keep Markdown delimiters, fragments and links to similarly name
 
 Checking the `source` string alone cannot establish where a checkout came from. Obtain it through the authorized connector for the canonical repository or an approved copy of that source. Confirm that the full SHA matches the commit you reviewed.
 
+For a reviewed project-only addition, see [offline skill bundles](skill-bundle.md).
+
 Reserve project-local `.agents/skills/` for workflows specific to the project. Leave shared rules and skills in the harness. Preserve local deployment, privacy, security and testing requirements when removing duplication. Shared conventions allow `ci:` commits and `ci/` branches.
 
 <a name="instalar-en-el-entorno-de-cloud"></a>

@@ -1,0 +1,138 @@
+"""Install one explicitly reviewed text skill offline. See docs/skill-bundle.md."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+from tempfile import TemporaryDirectory
+
+from harness_profile import SKILLS
+from routine_policy import fields, require, unique_object
+
+
+def read(path):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
+    require(0 < info.st_size <= 262144 and not info.st_mode & 0o111)
+    data = path.read_bytes()
+    require(len(data) == info.st_size and "\x00" not in data.decode("utf-8"))
+    return data
+
+
+def directory(path):
+    require(path.is_absolute() and path.resolve(strict=True) == path and path.is_dir())
+
+
+def exact_tree(root, paths):
+    directory(root)
+    names = {p.split("/")[0] for p in paths}
+    require({p.name for p in root.iterdir()} == names)
+    for name in names:
+        nested = [p.split("/", 1)[1] for p in paths if p.startswith(name + "/")]
+        if nested:
+            exact_tree(root / name, nested)
+
+
+def check(bundle, name, digest):
+    directory(bundle)
+    require({p.name for p in bundle.iterdir()} == {"manifest.json", "payload"})
+    raw = read(bundle / "manifest.json")
+    require(sha256(raw).hexdigest() == digest)
+    meta = json.loads(raw.decode(), object_pairs_hook=unique_object)
+    fields(meta, "version name mode source revision license files")
+    require(type(meta["version"]) is int and meta["version"] == 1)
+    require(meta["name"] == name and re.fullmatch("[a-z][a-z0-9-]{0,62}", name))
+    require(name not in (*SKILLS, "hallmark", "impeccable", "retro"))
+    require(meta["mode"] in ("original", "alternative"))
+    require(meta["license"] in ("MIT", "Apache-2.0", "BSD-3-Clause"))
+    require(re.fullmatch(r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_-]+", meta["source"]))
+    require(re.fullmatch("[0-9a-f]{40}", meta["revision"]))
+    files = meta["files"]
+    require(isinstance(files, dict) and 2 <= len(files) <= 16)
+    require({"SKILL.md", "LICENSE"} <= files.keys())
+    for path in files:
+        require(path in ("LICENSE", "agents/openai.yaml") or
+                re.fullmatch(r"[A-Z][A-Z0-9-]{0,63}\.md", path))
+    root = bundle / "payload"
+    exact_tree(root, files)
+    data = {p: read(root / p) for p in files}
+    for p, content in data.items():
+        require(sha256(content).hexdigest() == files[p])
+    # Only allow the simple name/description front matter used by v1.
+    require(re.match(r"---\nname: " + name + r"\ndescription: [^\n]+\n---\n", data["SKILL.md"].decode()))
+    if "agents/openai.yaml" in data:
+        require(re.fullmatch(r'interface:\n  display_name: "[\w -]+"\n  short_description: "[\w .,\-]+"\n?',
+                             data["agents/openai.yaml"].decode()))
+    return meta["mode"], data
+
+
+def install(project, name, data, apply, verify, runtime):
+    directory(project)
+    require(project != Path.home().resolve() and project.parent != project)
+    skills = project / (".agents" if runtime == "codex" else ".opencode") / "skills"
+    dest = skills / name
+    for folder in (skills.parent, skills):
+        if os.path.lexists(folder):
+            directory(folder)
+    if os.path.lexists(dest):
+        exact_tree(dest, data)
+        require(all(read(dest / p) == content for p, content in data.items()))
+        return "identical"
+    require(not verify)
+    if not apply:
+        return "absent"
+    created = []
+    try:
+        with TemporaryDirectory(dir=project) as temp:
+            stage = Path(temp) / name
+            stage.mkdir()
+            for p, content in data.items():
+                target = stage / p
+                target.parent.mkdir(exist_ok=True)
+                target.write_bytes(content)
+                require(read(target) == content)
+            for folder in (skills.parent, skills):
+                if not folder.exists():
+                    folder.mkdir()
+                    created.append(folder)
+                directory(folder)
+            require(not os.path.lexists(dest))
+            stage.rename(dest)
+    except BaseException:
+        for folder in reversed(created):
+            folder.rmdir()
+        raise
+    return "installed"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("bundle", type=Path)
+    parser.add_argument("name")
+    parser.add_argument("digest")
+    parser.add_argument("--project", type=Path)
+    parser.add_argument("--runtime", choices=("codex", "opencode"))
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--apply", action="store_true")
+    group.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    try:
+        mode, data = check(args.bundle, args.name, args.digest)
+        require(bool(args.project) == bool(args.runtime))
+        require(args.project or not (args.apply or args.verify))
+        status = "unchecked"
+        if args.project:
+            status = install(args.project, args.name, data, args.apply, args.verify, args.runtime)
+    except (OSError, ValueError, RuntimeError, TypeError):
+        print("Bundle or destination rejected", file=sys.stderr)
+        return 2
+    print(json.dumps(dict(skill=args.name, mode=mode, runtime=args.runtime, presence=status,
+                          discovery="unknown", activation="unknown")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
