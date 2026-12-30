@@ -62,7 +62,7 @@ Cada clave del catálogo identifica una skill. Se exigen project_type, source
 HTTPS de GitHub, revision con el SHA completo en minúsculas, license
 (Apache-2.0, MIT o BSD-3-Clause), scope project-opt-in, solo el permiso
 read-synthetic-output y un validador en skills/&lt;clave&gt;/scripts/ con extensión
-.mjs o .py. La entrada de plugins es solo inventario. Un nuevo caso requiere
+.mjs o .py. Las entradas de plugins y [Hallmark](../NOTAS.md#hallmark) son solo inventario. Un nuevo caso requiere
 código revisado. Validar el esquema no verifica la procedencia ni impone aislamiento.
 
 Antes de un piloto independiente, revisa origen, revisión, licencia, versión

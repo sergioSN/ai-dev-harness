@@ -48,7 +48,7 @@ La prueba verifica un perfil temporal con seis skills y tres roles de agente. El
 
 [Actualizaciones](docs/codex.es.md#actualización-asistida) · [Lanzadores](NOTAS.md#uso-de-los-lanzadores-de-opencode-y-openchamber) · [Copias de sesiones](NOTAS.md#sincronizar-copias-de-sesiones-wslwindows) · [Diagnóstico](NOTAS.md#si-algo-falla) · [Límites de las rutinas](docs/routine-policy.es.md)
 
-**Skills opcionales.** No hace falta instalar skills externas. Puedes consultar [improve-codebase-architecture](https://github.com/mattpocock/skills) para diseño o [Impeccable](https://github.com/pbakaus/impeccable) para revisar la interfaz.
+**Skills opcionales.** No hace falta instalar skills externas. Puedes consultar [improve-codebase-architecture](https://github.com/mattpocock/skills) para arquitectura, [Impeccable](https://github.com/pbakaus/impeccable) para dar coherencia a la interfaz y [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) para páginas nuevas. [Ejemplos de diseño](NOTAS.md#hallmark)
 
 <a name="notas"></a>
 <a name="licencia"></a>

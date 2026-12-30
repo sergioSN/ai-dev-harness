@@ -16,5 +16,14 @@
     "scope": "project-opt-in",
     "permissions": ["read-synthetic-output"],
     "validator": "skills/apps-plugin-sdk/scripts/validate-plugin.mjs"
+  },
+  "hallmark": {
+    "project_type": "web-design",
+    "source": "https://github.com/Nutlope/hallmark",
+    "revision": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+    "license": "MIT",
+    "scope": "project-opt-in",
+    "permissions": ["read-synthetic-output"],
+    "validator": "skills/hallmark/scripts/sloplint.mjs"
   }
 }

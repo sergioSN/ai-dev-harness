@@ -59,7 +59,7 @@ This checks a disposable profile with six skills and three agent roles. Your act
 
 [Updates](docs/codex.md#preview-the-update) · [Launchers](NOTES.md#launch-opencode-and-openchamber) · [Session copies](NOTES.md#copy-sessions-between-wsl-and-windows) · [Troubleshooting](NOTES.md#troubleshooting) · [Routine limits](docs/routine-policy.md)
 
-**Optional skills.** The harness works without external skills. Explore [improve-codebase-architecture](https://github.com/mattpocock/skills) for design or [Impeccable](https://github.com/pbakaus/impeccable) for UI reviews.
+**Optional skills.** The harness works without external skills. Explore [improve-codebase-architecture](https://github.com/mattpocock/skills) for architecture, [Impeccable](https://github.com/pbakaus/impeccable) for UI consistency and [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) for new pages. [Design examples](NOTES.md#hallmark)
 
 <a name="notes"></a>
 <a name="notas"></a>

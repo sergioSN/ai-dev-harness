@@ -77,7 +77,34 @@ Use the script directly for a preview. The Make target calls `opencode plugin up
 
 `make link` exposes [skills/](skills/) at `~/.config/opencode/skills`. Each skill has a tracked directory and a `SKILL.md` with a description. The checks verify the required IDs. Personal skills under `~/.agents/skills/` may also appear in the catalog.
 
-The [Matt Pocock catalog](https://github.com/mattpocock/skills) offers additional skills such as `improve-codebase-architecture`, `triage` and `retro`. [Impeccable](https://github.com/pbakaus/impeccable) covers UI work. Both are optional. The local skills suffice for `make setup`, `make check` and `/ship`.
+The [Matt Pocock catalog](https://github.com/mattpocock/skills) offers additional skills such as `improve-codebase-architecture`, `triage` and `retro`. [Impeccable](https://github.com/pbakaus/impeccable) helps refine an existing UI and keep it consistent. These catalogs are optional. The local skills suffice for `make setup`, `make check` and `/ship`.
+
+#### Hallmark
+
+[Hallmark 2.0.0](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) (MIT) is one optional skill for visual direction.
+Its [50 themes](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark/references/themes) are references within `skills/hallmark/`.
+In Codex or OpenCode, opt in per project and confirm `hallmark` is visible
+before requesting it. The [catalog](evals/catalog.json) pins the source
+without installing it. Follow project and harness rules and preserve
+`DESIGN.md`. Existing products require an explicit request for each audit
+or redesign. An audit only reports findings.
+
+| Case | Synthetic request after opt-in | Expected selection |
+|---|---|---|
+| `new-page` | Design a new page for a seed library. | `hallmark` |
+| `audit` | Hallmark, audit the seed list without edits. | `hallmark audit` |
+| `redesign` | Hallmark, redesign the list and keep its filters. | `hallmark redesign` |
+| `small-edit` | Fix a typo in an existing button. | `none` |
+
+These are expectations. Check actual selection separately. Keep hooks,
+Together, Inspo and asset downloads off. Image generation can send prompts
+externally, theme tools can fetch images and browser capture can load
+remote content. Check image and font rights separately before reuse.
+
+Optional `scripts/sloplint.mjs` can write reports. Only consider a reviewed,
+isolated offline run on synthetic input with disposable storage, no credentials,
+rendering or URLs. No automatic checks. Record `not_run` for a skipped check,
+`unknown` for missing evidence and `pass` only after verified success.
 
 ### 2. Keep the CodeGraph configuration in Git
 
