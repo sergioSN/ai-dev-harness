@@ -1,5 +1,5 @@
 ---
-description: Lanza el bucle completo de un cambio (spec, plan, tareas, código, docs y tests en verde) con el agente developer
+description: Implementa y verifica un cambio con developer según el riesgo y las reglas del proyecto
 agent: developer
 ---
 
@@ -11,9 +11,11 @@ Quiero este cambio:
 
 $ARGUMENTS
 
-Sigue el bucle del agente developer. Si el cambio es una feature multi-archivo,
-una migración o va a ocupar más de una sesión, carga el skill `ship-change` y haz
-el SDD completo con spec, plan, tareas y ledger.
+Sigue el bucle del agente developer y elige el nivel según las reglas
+compartidas y del proyecto. Usa el flujo directo para correcciones claras de
+bajo riesgo y revisa un plan ligero antes de editar por defecto. Para SDD
+completo por riesgo, coordinación o petición expresa, carga `ship-change`
+y sigue la spec, plan, tareas y ledger.
 
 Antes de escribir nada, dime en una frase qué comandos de test, build y lint vas a
 usar y de dónde los has sacado. Si el cambio que describo no cabe en el alcance

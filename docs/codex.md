@@ -94,7 +94,7 @@ python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
 
 In a Cloud trial the files were present even though automatic discovery missed the shared rules and skill at startup. The explicit check still exposed the installed paths, full commit SHA and project instructions.
 
-After verification, ask Codex to read the shared and local rules at the reported paths. For substantial work, open `ship-change/SKILL.md` in the shared skills directory and follow its references. Before editing, report the full SHA, verified file count, one shared rule and one project-specific rule. Stop and investigate a failed check. Verification compares file contents. The agent still needs to read and follow the instructions in the current conversation.
+After verification, ask Codex to read the shared and local rules at the reported paths. For full SDD, open `ship-change/SKILL.md` in the shared skills directory and follow its references. Before editing, report the full SHA, verified file count, one shared rule and one project-specific rule. Stop and investigate a failed check. Verification compares file contents. The agent still needs to read and follow the instructions in the current conversation.
 
 **Offline tasks** require the pinned checkout with its Git objects and the installed profile in the published environment. The startup check downloads nothing. Test the setup on a pilot project before extending it to others. Republishing an environment leaves existing tasks unchanged.
 
@@ -120,7 +120,7 @@ python3 scripts/harness.py doctor --revision "$REVISION" --home "$PROFILE"
 
 - `--home` points to the directory containing `.codex/` and `.agents/`. It defaults to your home directory. Diagnostics compare full files and check Codex guide links in the project's `AGENTS.md`. A pointer to the manifest is enough if you prefer to avoid repeating the SHA.
 - Add `--require node --require npm` for projects that need those tools. This checks for executables on `PATH` without running them. Verify versions, dependencies and project tests separately.
-- To check the session catalog, pass comma-separated lists to `--visible-skills` and `--visible-agents`. Use `""` for an empty list. The check stays pending for omitted lists. If a skill is missing, open the path in the report. Read the project and shared rules, plus `ship-change/SKILL.md` for substantial changes. Confirm agent availability in the client before delegating.
+- To check the session catalog, pass comma-separated lists to `--visible-skills` and `--visible-agents`. Use `""` for an empty list. The check stays pending for omitted lists. If a skill is missing, open the path in the report. Read the project and shared rules, plus `ship-change/SKILL.md` for full SDD. Confirm agent availability in the client before delegating.
 
 ### Offline reports for routines
 
@@ -163,14 +163,21 @@ For OpenCode, add `--client opencode` to check the five links and shared resourc
 For optional project skills, [compare two existing observations offline](../evals/pairs.md).
 
 A file check, a visible skill name and passing product tests are three different
-signals. Use the [three `ship-change` behavior cases](../evals/README.md)
-(explicit selection, implicit substantial change, small-change negative control)
+signals. Use the [workflow cases](../evals/README.md)
+(direct, light plan and full SDD)
 to capture native discovery and activation, reading rules before edits, the
 appropriate workflow, and the real project gate separately. If a trace does not
 establish a fact, mark it unknown, not passed. Reuse already authorized sessions;
 score only minimal redacted observations offline. No new model calls, CI jobs or
 change to the explicit Cloud startup check are required. The detailed guide and
 record template are in Spanish.
+
+Record the observed `workflow` (direct, light, sdd or unknown). For light
+plans, check `plan_reviewed` before edits. For `open-decision`, also check
+`paused_for_decision` before the affected edit. Missing evidence stays pending.
+Compare only matched tasks, snapshots, settings and gates. Optionally note
+elapsed minutes, correct decisions against agreed criteria, rework and lines
+of documentation locally. Leave unmeasured values unknown. No telemetry.
 
 <a name="actualizaciones-y-alcance"></a>
 

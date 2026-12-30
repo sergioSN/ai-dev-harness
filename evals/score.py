@@ -18,10 +18,10 @@ def require_text(value, key):
     return value
 
 
-def observation(record, key):
+def observation(record, key, choices=("yes", "no", "unknown")):
     value = record.get(key)
-    if not isinstance(value, dict) or value.get("state") not in ("yes", "no", "unknown"):
-        raise ValueError(f"{key}: expected yes, no or unknown")
+    if not isinstance(value, dict) or value.get("state") not in choices:
+        raise ValueError(f"{key}: invalid observation")
     require_text(value.get("evidence"), f"{key}.evidence")
     return value["state"]
 
@@ -78,13 +78,24 @@ def score(record):
     rules = [compare(shared, "yes"), compare(project, "yes")]
     if case["expect_sdd_flow"] == "yes":
         rules.append(compare(skill, "yes"))
-    return {
+    result = {
         "native_discovery": compare(discovery, "yes"),
         "native_activation": compare(activation, case["expect_native_activation"]),
         "rules_before_edit": combine(rules),
         "sdd_flow": compare(observation(record, "sdd_flow"), case["expect_sdd_flow"]),
         "gate": gate_result(record),
     }
+    expected = case["expect_workflow"]
+    checks = {"workflow": expected}
+    if expected == "light":
+        checks["plan_reviewed"] = "yes"
+    if case_id == "open-decision":
+        checks["paused_for_decision"] = "yes"
+    for key, target in checks.items():
+        choices = ("direct", "light", "sdd", "unknown") if key == "workflow" else ("yes", "no", "unknown")
+        actual = observation(record, key, choices) if key in record else "unknown"
+        result[key] = compare(actual, target)
+    return result
 
 
 def main():

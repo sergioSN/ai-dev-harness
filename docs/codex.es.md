@@ -176,8 +176,8 @@ python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
 - El catálogo queda pendiente hasta que aportes lo que muestra la sesión con
   `--visible-skills` y `--visible-agents`, cada lista separada por comas.
   Una lista vacía se indica con `""`. Si falta una skill, abre la ruta que
-  indica el informe. Lee las reglas del proyecto, las comunes y, para cambios
-  de alcance, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
+  indica el informe. Lee las reglas del proyecto, las comunes y, para SDD
+  completo, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
   en el cliente antes de delegar.
 
 ### Informes sin conexión para rutinas
@@ -224,9 +224,8 @@ recursos comunes de OpenCode, añade `--client opencode`. Se respeta
 Para skills opcionales de proyecto, [compara dos observaciones existentes sin conexión](../evals/pairs.es.md).
 
 Comprobar archivos, ver el nombre de una skill y pasar pruebas del producto son
-señales distintas. Usa los [tres casos de conducta de `ship-change`](../evals/README.md)
-(activación explícita, cambio sustancial implícito y control negativo con un
-cambio de texto pequeño). Registra por separado el descubrimiento y la activación
+señales distintas. Usa los [casos de selección del flujo](../evals/README.md)
+(directo, plan ligero y SDD completo). Registra por separado el descubrimiento y la activación
 nativa, la lectura antes de editar, el flujo apropiado y el gate real del
 proyecto. Si la traza no demuestra algo, anótalo como no observable. Reutiliza
 sesiones ya autorizadas y evalúa sólo observaciones mínimas redactadas, offline.

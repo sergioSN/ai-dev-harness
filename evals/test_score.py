@@ -16,6 +16,9 @@ def sample(case="explicit-feature"):
     expected = CASES[case]["expect_native_activation"]
     return {
         "case": case,
+        "workflow": observed(CASES[case]["expect_workflow"]),
+        "plan_reviewed": observed("yes"),
+        "paused_for_decision": observed("yes"),
         "project_sha": "a" * 40,
         "harness_revision": "b" * 40,
         "client": "Codex Cloud (synthetic)",
@@ -33,16 +36,37 @@ def sample(case="explicit-feature"):
 
 class SkillBehaviorTests(unittest.TestCase):
     def test_exact_cases(self):
-        self.assertEqual(set(CASES), {"explicit-feature", "implicit-feature", "small-text-change"})
+        expected = {
+            "direct": {"small-text-change", "mechanical"},
+            "light": {"ordinary", "open-decision"},
+            "sdd": {"explicit-feature", "implicit-feature", "permission", "override", "strict"},
+        }
+        for level, ids in expected.items():
+            self.assertEqual({k for k, v in CASES.items() if v["expect_workflow"] == level}, ids)
+        for case in CASES.values():
+            required = "yes" if case["expect_workflow"] == "sdd" else "no"
+            self.assertEqual(case["expect_native_activation"], required)
+            self.assertEqual(case["expect_sdd_flow"], required)
         self.assertIn("$ship-change", CASES["explicit-feature"]["prompt"])
         self.assertNotIn("ship-change", CASES["implicit-feature"]["prompt"])
         self.assertNotIn("ship-change", CASES["small-text-change"]["prompt"])
 
-    def test_all_three_cases(self):
+    def test_decisions_independent_of_gate_and_activation(self):
+        for key, wrong in (("workflow", "direct"), ("plan_reviewed", "no"),
+                           ("paused_for_decision", "no")):
+            data = sample("open-decision")
+            data[key] = observed(wrong)
+            self.assertEqual(score(data)[key], "fail")
+            del data[key]
+            self.assertEqual(score(data)[key], "pending")
+        with self.assertRaises(ValueError):
+            score({**sample(), "workflow": observed("maybe")})
+
+    def test_all_cases(self):
         for case in CASES:
             with self.subTest(case=case):
                 result = score(sample(case))
-                self.assertEqual(result["native_activation"], "pass")
+                self.assertEqual(set(result.values()), {"pass"})
                 self.assertEqual(result["sdd_flow"], "pass")
                 self.assertEqual(result["rules_before_edit"], "pass")
                 self.assertEqual(result["gate"], "pass")
