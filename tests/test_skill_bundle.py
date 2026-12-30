@@ -185,3 +185,21 @@ class BundleTests(unittest.TestCase):
         (alias / "SKILL.md").write_bytes(self.file.read_bytes())
         for flag in ("--apply", "--verify"):
             self.cli("--project", root, flag)
+
+    def test_inaccessible_other_scope_is_not_absent(self):
+        from unittest.mock import patch
+        with patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import skill_bundle
+        root = self.root / "project"
+        root.mkdir()
+        original = Path.lstat
+
+        def inaccessible(path):
+            if path == root / ".opencode":
+                raise PermissionError()
+            return original(path)
+
+        with patch.object(Path, "lstat", inaccessible):
+            with self.assertRaises(PermissionError):
+                skill_bundle.install(root, "label-check", {}, True, False, "codex", checked=True)
+        self.assertEqual(list(root.iterdir()), [])

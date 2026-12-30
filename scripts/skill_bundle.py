@@ -85,12 +85,15 @@ def check_scopes(project, dest, name):
     # Fail closed on ambiguous metadata or links in either project catalog.
     for scope in (".agents", ".opencode"):
         skills = project / scope / "skills"
+        pending = []
         for folder in (skills.parent, skills):
-            if os.path.lexists(folder):
-                directory(folder)
-        if not skills.exists():
-            continue
-        pending = [skills]
+            try:
+                folder.lstat()
+            except FileNotFoundError:
+                break
+            directory(folder)
+        else:
+            pending.append(skills)
         while pending:
             folder = pending.pop()
             for path in folder.iterdir():
