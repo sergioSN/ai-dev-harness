@@ -6,6 +6,17 @@ Keep the six core skills and their revision unchanged. Review the full source,
 license, references and automatic invocation rules before opting in. Markdown
 can instruct agents. A digest only binds bytes to a separately trusted review.
 
+`mode=original` is a manifest label. It proves neither provenance nor
+completeness or licensing and grants no permissions. The reviewer confirms
+source and digest independently. Use LF headers with only `name` and
+`description` in that order and simple text as in the example.
+
+Before applying, check global and native client catalogs for the name. Stop
+if unavailable or another copy exists. `--catalog-checked` attests to this
+manual review. The script never scans the user profile or proves discovery.
+It checks both project roots and rejects links, unsupported headers and
+noncanonical names, including an identical copy in the other scope.
+
 ## Prepare outside the project
 
 Use the [example manifest](writing-for-agents.json) for the MIT
@@ -38,7 +49,7 @@ check_skill() {
   python3 -B "$TOOL" "$BUNDLE" writing-for-agents "$digest" --project "$PROJECT" --runtime "$RUNTIME" "$@"
 }
 check_skill
-check_skill --apply
+check_skill --apply --catalog-checked
 check_skill --verify
 ```
 

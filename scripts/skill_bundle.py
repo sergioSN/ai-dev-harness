@@ -39,10 +39,11 @@ def exact_tree(root, paths):
 def front_matter(raw):
     # A small YAML subset. Never normalize newlines before checking the header.
     header = re.match(rb"---\nname: ([a-z][a-z0-9-]{0,62})\ndescription: "
-                      rb"([A-Za-z][A-Za-z0-9 .,()'-]{0,1023})\n---\n", raw)
+                      rb"([^\n]{1,4096})\n---\n", raw)
     require(header)
-    name, description = (field.decode("ascii") for field in header.groups())
-    require(not description.endswith(" "))
+    name, description = (field.decode("utf-8") for field in header.groups())
+    require(description[0].isalpha() and not description.endswith(" ") and len(description) <= 1024)
+    require(all(c.isalpha() or c in "0123456789 .,()'-" for c in description))
     for field in (name, description):
         require(field.lower() not in ("y", "n", "yes", "no", "on", "off", "true", "false", "null"))
     return name
@@ -80,14 +81,37 @@ def check(bundle, name, digest):
     return meta["mode"], data
 
 
-def install(project, name, data, apply, verify, runtime):
+def check_scopes(project, dest, name):
+    # Fail closed on ambiguous metadata or links in either project catalog.
+    for scope in (".agents", ".opencode"):
+        skills = project / scope / "skills"
+        for folder in (skills.parent, skills):
+            if os.path.lexists(folder):
+                directory(folder)
+        if not skills.exists():
+            continue
+        pending = [skills]
+        while pending:
+            folder = pending.pop()
+            for path in folder.iterdir():
+                require(not path.is_symlink())
+                if path.is_dir():
+                    directory(path)
+                    require(path.name.casefold() != name or path == dest)
+                    pending.append(path)
+                elif path.name.casefold() == "skill.md":
+                    require(path.name == "SKILL.md")
+                    declared = front_matter(read(path))
+                    require(path.parent == skills / declared)
+                    require(declared != name or path.parent == dest)
+
+
+def install(project, name, data, apply, verify, runtime, checked=False):
     directory(project)
     require(project != Path.home().resolve() and project.parent != project)
     skills = project / (".agents" if runtime == "codex" else ".opencode") / "skills"
     dest = skills / name
-    for folder in (skills.parent, skills):
-        if os.path.lexists(folder):
-            directory(folder)
+    check_scopes(project, dest, name)
     if os.path.lexists(dest):
         exact_tree(dest, data)
         require(all(read(dest / p) == content for p, content in data.items()))
@@ -95,6 +119,7 @@ def install(project, name, data, apply, verify, runtime):
     require(not verify)
     if not apply:
         return "absent"
+    require(checked)
     created = []
     try:
         with TemporaryDirectory(dir=project) as temp:
@@ -126,6 +151,8 @@ def main():
     parser.add_argument("digest")
     parser.add_argument("--project", type=Path)
     parser.add_argument("--runtime", choices=("codex", "opencode"))
+    parser.add_argument("--catalog-checked", action="store_true",
+                        help="confirm separate global and native catalog review before writing")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--apply", action="store_true")
     group.add_argument("--verify", action="store_true")
@@ -138,7 +165,7 @@ def main():
         if args.project:
             require(args.project != args.bundle and args.project not in args.bundle.parents
                     and args.bundle not in args.project.parents)
-            status = install(args.project, args.name, data, args.apply, args.verify, args.runtime)
+            status = install(args.project, args.name, data, args.apply, args.verify, args.runtime, args.catalog_checked)
     except (OSError, ValueError, RuntimeError, TypeError):
         print("Bundle or destination rejected", file=sys.stderr)
         return 2

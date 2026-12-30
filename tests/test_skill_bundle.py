@@ -26,11 +26,13 @@ class BundleTests(unittest.TestCase):
                          files={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                 for p in self.payload.iterdir()})
 
-    def cli(self, *args, ok=False, runtime="codex", name="label-check", digest=None):
+    def cli(self, *args, ok=False, runtime="codex", name="label-check", digest=None, checked=True):
         raw = json.dumps(self.meta).encode()
         (self.bundle / "manifest.json").write_bytes(raw)
         if "--project" in args and runtime:
             args = (*args, "--runtime", runtime)
+        if checked and "--apply" in args:
+            args = (*args, "--catalog-checked")
         result = subprocess.run([sys.executable, "-B", SCRIPT, self.bundle, name,
                                  digest or hashlib.sha256(raw).hexdigest(), *args],
                                 capture_output=True, timeout=5)
@@ -46,7 +48,8 @@ class BundleTests(unittest.TestCase):
             for file in keep:
                 path = root / file
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"keep")
+                path.write_bytes("---\nname: other\ndescription: Descripción\n---\n".encode() if file.endswith("SKILL.md") else b"keep")
+            before = {file: (root / file).read_bytes() for file in keep}
             self.cli("--project", root, ok=True)
             self.assertFalse(dest.exists())
             self.cli("--project", root, "--verify")
@@ -57,7 +60,7 @@ class BundleTests(unittest.TestCase):
             self.cli("--project", root, "--apply")
             self.assertEqual((dest / "SKILL.md").read_bytes(), b"local")
             for file in keep:
-                self.assertEqual((root / file).read_bytes(), b"keep")
+                self.assertEqual((root / file).read_bytes(), before[file])
 
     def test_invalid_manifest(self):
         self.cli(name="other")
@@ -122,7 +125,7 @@ class BundleTests(unittest.TestCase):
         project.mkdir()
         with patch.object(Path, "rename", side_effect=OSError("synthetic failure")):
             with self.assertRaises(OSError):
-                skill_bundle.install(project, "label-check", {"SKILL.md": b"text"}, True, False, "codex")
+                skill_bundle.install(project, "label-check", {"SKILL.md": b"text"}, True, False, "codex", checked=True)
         self.assertEqual(list(project.iterdir()), [])
 
     def test_runtime_selection(self):
@@ -150,3 +153,35 @@ class BundleTests(unittest.TestCase):
                 self.file.write_bytes(raw)
                 self.meta["files"]["SKILL.md"] = hashlib.sha256(raw).hexdigest()
                 self.cli()
+
+    def test_scope_conflicts_and_catalog_precondition(self):
+        for runtime, other in (("codex", ".opencode"), ("opencode", ".agents")):
+            root = self.root / runtime
+            root.mkdir()
+            args = ("--project", root, "--apply")
+            self.cli(*args, runtime=runtime, checked=False)
+            self.assertEqual(list(root.iterdir()), [])
+            skills = root / other / "skills"
+            skills.mkdir(parents=True)
+            (skills / "alias").symlink_to(self.payload, target_is_directory=True)
+            self.cli(*args, runtime=runtime)
+            (skills / "alias").unlink()
+            import shutil
+            dest = shutil.copytree(self.payload, skills / "label-check")
+            self.cli(*args, runtime=runtime)  # Even identical bytes would duplicate the name.
+            (dest / "LICENSE").write_text("different")
+            self.cli(*args, runtime=runtime)
+            dest.rename(skills / "alias")
+            self.cli(*args, runtime=runtime)
+            self.cli("--project", root, runtime=runtime)
+            self.assertEqual(list(root.iterdir()), [root / other])
+
+    def test_other_scope_is_checked_even_on_verify(self):
+        root = self.root / "both"
+        root.mkdir()
+        self.cli("--project", root, "--apply", ok=True)
+        alias = root / ".opencode/skills/nested/alias"
+        alias.mkdir(parents=True)
+        (alias / "SKILL.md").write_bytes(self.file.read_bytes())
+        for flag in ("--apply", "--verify"):
+            self.cli("--project", root, flag)

@@ -7,6 +7,18 @@ licencia, referencias y activación automática antes de optar por una skill.
 Markdown puede dar instrucciones al agente. El hash solo permite comparar
 los bytes con una revisión de confianza independiente.
 
+`mode=original` es una etiqueta del manifiesto. No acredita procedencia,
+integridad de la distribución ni licencia y no concede permisos. El revisor
+confirma la fuente y el hash por separado. Usa cabeceras LF con solo `name` y
+`description`, en ese orden, y texto sencillo como en el ejemplo.
+
+Antes de aplicar, comprueba el nombre en los catálogos global y nativo del
+cliente. Si no puedes comprobarlos o hay otra copia, detente.
+`--catalog-checked` declara esa revisión manual. El script no inspecciona el
+perfil personal ni demuestra descubrimiento. Revisa ambas rutas del proyecto
+y rechaza enlaces, cabeceras no compatibles o nombres fuera de su ubicación
+canónica, incluso una copia idéntica en el otro destino.
+
 ## Preparación fuera del proyecto
 
 Usa el [manifiesto de ejemplo](writing-for-agents.json) de la
@@ -41,7 +53,7 @@ check_skill() {
   python3 -B "$TOOL" "$BUNDLE" writing-for-agents "$digest" --project "$PROJECT" --runtime "$RUNTIME" "$@"
 }
 check_skill
-check_skill --apply
+check_skill --apply --catalog-checked
 check_skill --verify
 ```
 
