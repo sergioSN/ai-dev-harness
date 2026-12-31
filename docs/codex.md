@@ -70,6 +70,10 @@ Revision updates keep Markdown delimiters, fragments and links to similarly name
 
 Checking the `source` string alone cannot establish where a checkout came from. Obtain it through the authorized connector for the canonical repository or an approved copy of that source. Confirm that the full SHA matches the commit you reviewed.
 
+Run `make catalog` in the reviewed harness checkout for [offline skill guidance](skill-catalog.md).
+Check a saved export with `make catalog-check` and a trusted revision.
+Inspect the current Codex session separately for visibility and use.
+
 For a reviewed project-only addition, see [offline skill bundles](skill-bundle.md).
 
 Reserve project-local `.agents/skills/` for workflows specific to the project. Leave shared rules and skills in the harness. Preserve local deployment, privacy, security and testing requirements when removing duplication. Shared conventions allow `ci:` commits and `ci/` branches.

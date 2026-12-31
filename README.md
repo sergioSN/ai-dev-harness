@@ -70,7 +70,7 @@ The trial installs, verifies and diagnoses a temporary profile, then removes it.
 
 **Optional skills.** The harness works without external skills. Explore [improve-codebase-architecture](https://github.com/mattpocock/skills) for architecture, [Impeccable](https://github.com/pbakaus/impeccable) for UI consistency and [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) for new pages. [Design examples](NOTES.md#hallmark)
 
-[Optional offline bundles](docs/skill-bundle.md)
+Use `make catalog` to compare [skill recommendations](docs/skill-catalog.md) offline. [Optional text bundles](docs/skill-bundle.md) have a separate review.
 
 ## Contributing
 

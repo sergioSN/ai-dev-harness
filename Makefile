@@ -24,6 +24,7 @@ export PATH := $(HOME)/.opencode/bin:$(NPM_PREFIX)/bin:/usr/local/bin:/usr/bin:/
 # Export literal arguments once. Never splice user paths into shell source.
 override APPLY_SOURCE := $(origin APPLY)
 override CATALOG_SOURCE := $(origin CATALOG_CHECKED)
+override REVISION_SOURCE := $(origin REVISION)
 override export PROJECT := $(value PROJECT)
 override export REVISION := $(value REVISION)
 override export PROFILE := $(value PROFILE)
@@ -64,13 +65,16 @@ CHECK_PROJECT = @test -n "$$PROJECT" && [[ "$$PROJECT" != -* ]] || { \
         stop status upgrade clean sync-sessions
 
 # Offline front ends. Only the existing installers decide what may be written.
-.PHONY: docs quickstart preview install verify profile-doctor bundle bundle-verify
+.PHONY: docs quickstart preview install verify profile-doctor catalog catalog-check bundle bundle-verify
 help:
 	@printf '%s\n' 'ai-dev-harness  |  make help for commands  |  make docs for guides' \
 	  'Codex local / Cloud' \
 	  '  quickstart   disposable profile with verification and diagnosis' \
 	  '  preview / install APPLY=1 / verify / profile-doctor' \
 	  '    PROFILE=existing-directory and PROJECT=locked-project or REVISION=full-SHA' \
+	  'Offline skill catalog' \
+	  '  catalog      export JSON for HEAD without installing skills' \
+	  '  catalog-check REVISION=reviewed-full-SHA < snapshot.json' \
 	  'Optional offline skills' \
 	  '  bundle / bundle-verify   PROJECT= BUNDLE= SKILL= DIGEST= RUNTIME=codex|opencode' \
 	  '    Preview first. Writing requires APPLY=1 CATALOG_CHECKED=1.' \
@@ -83,7 +87,18 @@ help:
 docs:
 	@printf '%s\n' 'README.md / README.es.md' 'docs/codex.md / docs/codex.es.md' \
 	  'NOTES.md / NOTAS.md' 'docs/skill-bundle.md / docs/skill-bundle.es.md' \
+	  'docs/skill-catalog.md / docs/skill-catalog.es.md' \
 	  'CONTRIBUTING.md / CONTRIBUTING.es.md'
+
+catalog catalog-check:
+	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
+	args=(); \
+	if [[ "$@" == catalog-check ]]; then \
+	  [[ "$(REVISION_SOURCE)" == "command line" ]] || { echo 'Pass REVISION=reviewed-full-SHA' >&2; exit 2; }; \
+	  args+=(--check); \
+	fi; \
+	if [[ "$(REVISION_SOURCE)" != undefined ]]; then args+=(--revision="$$REVISION"); fi; \
+	exec python3 -B scripts/skill_catalog.py "$${args[@]}"
 
 quickstart:
 	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
