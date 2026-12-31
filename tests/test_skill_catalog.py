@@ -118,10 +118,14 @@ class CatalogTests(unittest.TestCase):
     def test_inventory_drift(self):
         path = self.root / "skills/tdd/SKILL.md"
         original = path.read_text()
-        for text in (original.replace("tdd", "wrong"), original.replace("description", "name")):
-            path.write_text(text)
-            self.commit()
-            self.run_cli(ok=False)
+        for text in (original.replace("tdd", "wrong"), original.replace("description", "name"),
+                     original.replace("description:", '"name": other\ndescription:'),
+                     original.replace("description:", "name : other\ndescription:"),
+                     original.replace("Example.\n---", "Example.---")):
+            with self.subTest(header=text):
+                path.write_text(text)
+                self.commit()
+                self.run_cli(ok=False)
         path.rename(path.with_name("other.md"))
         self.commit()
         self.run_cli(ok=False)
@@ -143,6 +147,8 @@ class CatalogTests(unittest.TestCase):
             (GUIDANCE, lambda d: d["entries"]["pocock/tdd"].update(path="../tdd/SKILL.md")),
             (GUIDANCE, lambda d: d["entries"]["harness/tdd"].update(complements=["harness/tdd"])),
             (GUIDANCE, lambda d: d["entries"]["harness/tdd"].update(complements=["pocock/tdd"])),
+            (GUIDANCE, lambda d: d["entries"]["harness/verification"].update(
+                complements=["pocock/tdd", "harness/tdd"])),
             (GUIDANCE, lambda d: d["entries"]["harness/tdd"].update(complements=["harness/unknown"])),
             (GUIDANCE, lambda d: d["entries"]["harness/tdd"].update(permissions=["all"])),
             (GUIDANCE, lambda d: d["entries"]["harness/tdd"].update(avoid="  ")),

@@ -8,7 +8,7 @@ import sys
 
 from harness_profile import ROOT, SKILLS, SOURCES, checked_sha, git, read_files
 from routine_policy import fields, require, unique_object
-from skill_bundle import RESERVED_NAMES
+from skill_bundle import RESERVED_NAMES, front_matter
 
 GUIDANCE = "catalog/guidance.json"
 EVALS = "evals/catalog.json"
@@ -37,9 +37,7 @@ def inventory(revision):
     require(len(expected) == len(SKILLS))
     require(expected == {path for path in files if path.name == "SKILL.md"})
     for path in expected:
-        header = files[path].split(b"---\n", 2)
-        require(len(header) == 3 and not header[0])
-        require(re.findall(rb"(?m)^name: *(.*)$", header[1]) == [path.parent.name.encode()])
+        require(front_matter(files[path]) == path.parent.name)
     return (parse(files[Path(p)]) for p in (GUIDANCE, EVALS, EXAMPLE))
 
 
@@ -89,7 +87,9 @@ def entry(key, rows, sources):
     clients = {c: "documented" if c in source["clients"] else "unverified" for c in CLIENTS}
     conflicts = sorted(k for k in rows if k != key and k.endswith("/" + skill))
     choices(row["permissions"], PERMISSIONS)
-    choices(row["complements"], rows.keys() - {key, *conflicts})
+    complements = row["complements"]
+    choices(complements, rows.keys() - {key, *conflicts})
+    require(len({k.rsplit("/", 1)[-1] for k in complements}) == len(complements))
     bundle = "incompatible" if skill in RESERVED_NAMES else "unverified"
     return {**row, "key": key, "id": skill, "path": path, "source": source["source"],
             "revision": source["revision"], "license": source["license"], "clients": clients,
