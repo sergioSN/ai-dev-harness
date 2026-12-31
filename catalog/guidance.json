@@ -1,0 +1,225 @@
+{
+  "guidanceVersion": 1,
+  "sources": {
+    "hallmark": {
+      "source": "https://github.com/Nutlope/hallmark",
+      "revision": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "license": "MIT",
+      "clients": ["codex", "opencode"]
+    },
+    "impeccable": {
+      "source": "https://github.com/pbakaus/impeccable",
+      "revision": "98b3a9d307d5e2477bac5fba66b557c8728bf3ad",
+      "license": "Apache-2.0",
+      "clients": ["codex", "opencode"]
+    },
+    "onlyoffice": {
+      "source": "https://github.com/ONLYOFFICE/agent-skills",
+      "revision": "e6a51158467dfe1e330a7a69e238982cb9e612b1",
+      "license": "Apache-2.0",
+      "clients": ["codex"]
+    },
+    "pocock": {
+      "source": "https://github.com/mattpocock/skills",
+      "revision": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "license": "MIT",
+      "clients": ["codex"]
+    }
+  },
+  "entries": {
+    "hallmark/hallmark": {
+      "path": "skills/hallmark/SKILL.md",
+      "category": "interface",
+      "purpose": "Give a new page a visual direction or review an existing one on request.",
+      "when": "The brief calls for a new design, an explicit audit or a redesign.",
+      "avoid": "A small correction must preserve the current visual language.",
+      "example": "Design a seed library landing page using fictional varieties.",
+      "permissions": ["read-project", "edit-project"],
+      "complements": ["impeccable/impeccable", "harness/verification"]
+    },
+    "harness/code-review": {
+      "category": "review",
+      "purpose": "Compare a bounded diff with the agreed behavior and project rules.",
+      "when": "There is a precise base and a candidate to inspect.",
+      "avoid": "The request requires editing the candidate.",
+      "example": "Review a date parser change for missing boundary cases.",
+      "permissions": ["read-project"],
+      "complements": ["harness/verification"]
+    },
+    "harness/codebase-design": {
+      "category": "design",
+      "purpose": "Compare interfaces and pick a test boundary.",
+      "when": "A new rule spans modules or exposes avoidable coupling.",
+      "avoid": "The existing interface already fits a local edit.",
+      "example": "Compare two ways to isolate the calendar from the system clock.",
+      "permissions": ["read-project"],
+      "complements": ["harness/tdd"]
+    },
+    "harness/diagnosing-bugs": {
+      "category": "diagnosis",
+      "purpose": "Reproduce a symptom and separate competing causes.",
+      "when": "A failure has no reliable explanation yet.",
+      "avoid": "A reproducible test already isolates the required change.",
+      "example": "Trace which step drops the last item on a page.",
+      "permissions": ["read-project", "run-checks"],
+      "complements": ["harness/tdd"]
+    },
+    "harness/ship-change": {
+      "category": "delivery",
+      "purpose": "Plan a change that needs a design, sequenced tasks and independent review.",
+      "when": "A contract changes or several people must coordinate work.",
+      "avoid": "A typo has one clear fix and a direct check.",
+      "example": "Define acceptance tests before changing the calendar export format.",
+      "permissions": ["read-project", "edit-project", "run-checks"],
+      "complements": ["harness/code-review", "harness/verification"]
+    },
+    "harness/tdd": {
+      "category": "testing",
+      "purpose": "Build one observable behavior at a time.",
+      "when": "A failing test can express the requested behavior.",
+      "avoid": "The cause of an intermittent symptom is still unknown.",
+      "example": "Show a failing test for a leap-day booking before fixing it.",
+      "permissions": ["read-project", "edit-project", "run-checks"],
+      "complements": ["harness/verification"]
+    },
+    "harness/verification": {
+      "category": "verification",
+      "purpose": "Collect evidence and report untested behavior.",
+      "when": "A change needs a release decision or a reproducible handoff.",
+      "avoid": "The requested check would touch an unapproved environment.",
+      "example": "Run a calendar import with a synthetic file and list skipped checks.",
+      "permissions": ["read-project", "run-checks"],
+      "complements": ["harness/code-review"]
+    },
+    "impeccable/impeccable": {
+      "path": ".agents/skills/impeccable/SKILL.md",
+      "category": "interface",
+      "purpose": "Refine the hierarchy and consistency of an existing interface.",
+      "when": "A specific layout, spacing or readability issue needs attention.",
+      "avoid": "The visual direction still needs agreement or the change is purely functional.",
+      "example": "Improve spacing in a filter bar while keeping its shortcuts.",
+      "permissions": ["read-project", "edit-project"],
+      "complements": ["harness/verification"]
+    },
+    "onlyoffice/apps-embed-sdk": {
+      "path": "skills/apps-embed-sdk/SKILL.md",
+      "category": "integration",
+      "purpose": "Review how an application embeds an ONLYOFFICE Apps view.",
+      "when": "The question concerns a host page and its embedded view.",
+      "avoid": "The work is a portal plugin or would require contacting a live service.",
+      "example": "Check a fictional file picker design against the host page contract.",
+      "permissions": ["read-project"],
+      "complements": ["harness/code-review"]
+    },
+    "onlyoffice/apps-plugin-sdk": {
+      "path": "skills/apps-plugin-sdk/SKILL.md",
+      "category": "integration",
+      "purpose": "Plan an extension inside an ONLYOFFICE Apps portal.",
+      "when": "A feature belongs in a portal menu or sidebar.",
+      "avoid": "An external page only needs to display an embedded view.",
+      "example": "Sketch a menu action that previews sample documents.",
+      "permissions": ["read-project"],
+      "complements": ["harness/codebase-design"]
+    },
+    "pocock/code-review": {
+      "path": "skills/engineering/code-review/SKILL.md",
+      "category": "review",
+      "purpose": "Assess a diff through separate standards and specification reviews.",
+      "when": "The upstream review process and its delegation are explicitly authorized.",
+      "avoid": "Delegation is unavailable or the local reviewer already covers the request.",
+      "example": "Compare two reviews of the same menu navigation change.",
+      "permissions": ["read-project", "delegate"],
+      "complements": ["harness/verification"]
+    },
+    "pocock/codebase-design": {
+      "path": "skills/engineering/codebase-design/SKILL.md",
+      "category": "design",
+      "purpose": "Study the upstream vocabulary for module boundaries.",
+      "when": "A design discussion explicitly calls for the original approach.",
+      "avoid": "The existing project convention settles the choice.",
+      "example": "Compare the public surface of two in-memory cache designs.",
+      "permissions": ["read-project"],
+      "complements": ["harness/verification"]
+    },
+    "pocock/diagnosing-bugs": {
+      "path": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "category": "diagnosis",
+      "purpose": "Study the upstream investigation workflow on an isolated symptom.",
+      "when": "An authorized comparison needs a repeatable failure loop.",
+      "avoid": "The managed diagnosis skill already fits the investigation.",
+      "example": "Compare ways to reproduce a slow search on synthetic data.",
+      "permissions": ["read-project", "run-checks"],
+      "complements": ["harness/verification"]
+    },
+    "pocock/grill-me": {
+      "path": "skills/productivity/grill-me/SKILL.md",
+      "category": "discovery",
+      "purpose": "Clarify a proposal through focused questions.",
+      "when": "Important assumptions still need a human decision.",
+      "avoid": "The criteria are settled and implementation can start.",
+      "example": "Ask who may reschedule a room before drafting requirements.",
+      "permissions": ["read-context"],
+      "complements": ["harness/ship-change"]
+    },
+    "pocock/improve-codebase-architecture": {
+      "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "category": "design",
+      "purpose": "Look for places where a simpler interface could hide complex behavior.",
+      "when": "A broad architecture review is explicitly requested.",
+      "avoid": "The scope is a focused bug fix.",
+      "example": "Find repeated timezone conversions across sample reports.",
+      "permissions": ["read-project"],
+      "complements": ["harness/codebase-design"]
+    },
+    "pocock/retro": {
+      "path": "skills/engineering/retro/SKILL.md",
+      "category": "reflection",
+      "purpose": "Identify workflow improvements after an approved session.",
+      "when": "The relevant session is explicitly in scope for a retrospective.",
+      "avoid": "History is shared, sensitive or outside the approved scope.",
+      "example": "Find one way to shorten a synthetic test feedback loop.",
+      "permissions": ["read-history"],
+      "complements": ["harness/verification"]
+    },
+    "pocock/tdd": {
+      "path": "skills/engineering/tdd/SKILL.md",
+      "category": "testing",
+      "purpose": "Compare the upstream test-first workflow with local practice.",
+      "when": "An explicit evaluation needs the original TDD guidance.",
+      "avoid": "The managed workflow already supplies tdd in this client.",
+      "example": "Compare the first failing test for a date-range filter.",
+      "permissions": ["read-project", "edit-project", "run-checks"],
+      "complements": ["harness/verification"]
+    },
+    "pocock/to-spec": {
+      "path": "skills/engineering/to-spec/SKILL.md",
+      "category": "planning",
+      "purpose": "Turn a settled conversation into a specification for an issue tracker.",
+      "when": "The team explicitly approves publishing to a chosen tracker.",
+      "avoid": "The discussion is private, unsettled or intended to remain local.",
+      "example": "Define acceptance criteria for a public holiday calendar issue.",
+      "permissions": ["read-context", "write-tracker"],
+      "complements": ["pocock/grill-me"]
+    },
+    "pocock/triage": {
+      "path": "skills/engineering/triage/SKILL.md",
+      "category": "planning",
+      "purpose": "Classify issues and route them through an agreed workflow.",
+      "when": "A maintainer authorizes issue inspection and the intended transitions.",
+      "avoid": "The tracker is unavailable or a read-only summary is enough.",
+      "example": "Separate a duplicate calendar report from a new export defect.",
+      "permissions": ["read-tracker", "write-tracker"],
+      "complements": ["harness/diagnosing-bugs"]
+    },
+    "pocock/writing-for-agents": {
+      "path": "skills/productivity/writing-for-agents/SKILL.md",
+      "category": "documentation",
+      "purpose": "Make instructions easier for an agent to find and follow.",
+      "when": "A guide needs clearer entry points and completion checks.",
+      "avoid": "The audience needs end-user instructions instead.",
+      "example": "Rewrite a sample test guide to name the first command and expected result.",
+      "permissions": ["read-project", "edit-project"],
+      "complements": ["harness/verification"]
+    }
+  }
+}

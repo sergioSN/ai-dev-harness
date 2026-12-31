@@ -12,6 +12,8 @@ from tempfile import TemporaryDirectory
 from harness_profile import SKILLS
 from routine_policy import fields, require, unique_object
 
+RESERVED_NAMES = (*SKILLS, "hallmark", "impeccable", "retro")
+
 
 def read(path):
     info = path.lstat()
@@ -58,7 +60,7 @@ def check(bundle, name, digest):
     fields(meta, "version name mode source revision license files")
     require(type(meta["version"]) is int and meta["version"] == 1)
     require(meta["name"] == name and re.fullmatch("[a-z][a-z0-9-]{0,62}", name))
-    require(name not in (*SKILLS, "hallmark", "impeccable", "retro"))
+    require(name not in RESERVED_NAMES)
     require(meta["mode"] in ("original", "alternative"))
     require(meta["license"] in ("MIT", "Apache-2.0", "BSD-3-Clause"))
     require(re.fullmatch(r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_-]+", meta["source"]))
