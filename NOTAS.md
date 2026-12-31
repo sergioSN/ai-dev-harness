@@ -154,6 +154,11 @@ pero no se convierten por eso en dependencias de `make setup`.
 
 ### Catálogos opcionales
 
+Ejecuta `make catalog` en una copia de confianza del arnés para comparar
+[cuándo usar cada skill](docs/skill-catalog.es.md). Usa `make catalog-check`
+con una revisión aprobada para validar una copia guardada. Comprueba la
+visibilidad por separado en el entorno de OpenCode conectado.
+
 El README recomienda [Matt Pocock](https://github.com/mattpocock/skills) para
 capacidades adicionales (por ejemplo `improve-codebase-architecture`, `triage`
 y `retro`) e [Impeccable](https://github.com/pbakaus/impeccable) para pulir
@@ -167,7 +172,7 @@ necesita instalar otra copia para completar el flujo SDD.
 [Hallmark 2.0.0](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) (MIT) es una sola skill opcional de dirección visual.
 Sus [50 temas](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark/references/themes) son referencias dentro de `skills/hallmark/`.
 En Codex u OpenCode, habilítala solo por proyecto y comprueba que `hallmark`
-esté visible antes de pedirla. El [catálogo](evals/catalog.json) fija la
+esté visible antes de pedirla. El [catálogo de evaluación](evals/catalog.json) fija la
 revisión sin instalarla. Respeta las reglas del proyecto y del arnés y conserva
 `DESIGN.md`. Cada auditoría o rediseño de un producto existente requiere
 una petición expresa. La auditoría solo informa de los hallazgos.

@@ -59,7 +59,7 @@ La prueba instala, verifica y diagnostica un perfil temporal que se elimina al s
 
 **Skills opcionales.** No hace falta instalar skills externas. Puedes consultar [improve-codebase-architecture](https://github.com/mattpocock/skills) para arquitectura, [Impeccable](https://github.com/pbakaus/impeccable) para dar coherencia a la interfaz y [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) para páginas nuevas. [Ejemplos de diseño](NOTAS.md#hallmark)
 
-[Paquetes opcionales sin conexión](docs/skill-bundle.es.md)
+Consulta [cuándo usar cada skill](docs/skill-catalog.es.md) sin conexión con `make catalog`. Los [paquetes de texto opcionales](docs/skill-bundle.es.md) tienen su propia revisión.
 
 ## Contribuir
 

@@ -77,6 +77,10 @@ Use the script directly for a preview. The Make target calls `opencode plugin up
 
 `make link` exposes [skills/](skills/) at `~/.config/opencode/skills`. Each skill has a tracked directory and a `SKILL.md` with a description. The checks verify the required IDs. Personal skills under `~/.agents/skills/` may also appear in the catalog.
 
+Run `make catalog` in a trusted harness checkout to compare [skill choices](docs/skill-catalog.md).
+Use `make catalog-check` with a reviewed revision to validate a saved copy.
+Confirm visibility separately in the connected OpenCode runtime.
+
 The [Matt Pocock catalog](https://github.com/mattpocock/skills) offers additional skills such as `improve-codebase-architecture`, `triage` and `retro`. [Impeccable](https://github.com/pbakaus/impeccable) helps refine an existing UI and keep it consistent. These catalogs are optional. The local skills suffice for `make setup`, `make check` and `/ship`.
 
 #### Hallmark
@@ -84,7 +88,7 @@ The [Matt Pocock catalog](https://github.com/mattpocock/skills) offers additiona
 [Hallmark 2.0.0](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) (MIT) is one optional skill for visual direction.
 Its [50 themes](https://github.com/Nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark/references/themes) are references within `skills/hallmark/`.
 In Codex or OpenCode, opt in per project and confirm `hallmark` is visible
-before requesting it. The [catalog](evals/catalog.json) pins the source
+before requesting it. The [evaluation catalog](evals/catalog.json) pins the source
 without installing it. Follow project and harness rules and preserve
 `DESIGN.md`. Existing products require an explicit request for each audit
 or redesign. An audit only reports findings.

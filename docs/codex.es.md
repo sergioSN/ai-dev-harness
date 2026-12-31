@@ -85,6 +85,11 @@ al adquirir el checkout: úsalo sólo si llegó por el conector autorizado desde
 el repositorio canónico o por una copia aprobada de esa misma procedencia, y
 contrasta el SHA completo con el commit que revisaste.
 
+Ejecuta `make catalog` en la copia revisada del arnés para consultar
+[recomendaciones sin conexión](skill-catalog.es.md). Valida una copia
+guardada con `make catalog-check` y una revisión de confianza. Comprueba
+la visibilidad y el uso por separado en la sesión actual de Codex.
+
 Para un complemento revisado de proyecto, consulta [paquetes sin conexión](skill-bundle.es.md).
 
 Las skills locales en `.agents/skills/` se reservan para procesos propios

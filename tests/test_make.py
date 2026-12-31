@@ -23,9 +23,9 @@ class MakeTests(unittest.TestCase):
                         GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{ROOT.as_uri()}.insteadOf",
                         GIT_CONFIG_VALUE_0=URL + ".git")
 
-    def command(self, cwd, *args, ok=True, **env):
+    def command(self, cwd, *args, ok=True, data=None, **env):
         run = subprocess.run(args, cwd=cwd, env={**self.env, **env}, timeout=40,
-                             capture_output=True, text=True)
+                             capture_output=True, text=True, input=data)
         self.assertEqual(run.returncode == 0, ok, run.stderr + run.stdout)
         return run.stdout
 
@@ -33,10 +33,13 @@ class MakeTests(unittest.TestCase):
         help_text = self.command(ROOT, "make")
         self.assertIn("ai-dev-harness", help_text)
         self.assertEqual(help_text, self.command(ROOT, "make", "help"))
-        self.command(ROOT, "make", "docs")
+        docs = self.command(ROOT, "make", "docs")
+        for guide in ("docs/skill-catalog.md", "docs/skill-catalog.es.md"):
+            self.assertIn(guide, docs)
         self.command(ROOT, "make", "help", "PROJECT=$(error expansion)", "REVISION=$(error expansion)")
         seen = {}
-        for stem in ("README", "docs/codex", "docs/skill-bundle", "CONTRIBUTING"):
+        for stem in ("README", "docs/codex", "docs/skill-bundle",
+                     "docs/skill-catalog", "CONTRIBUTING"):
             for suffix in (".md", ".es.md"):
                 path = ROOT / (stem + suffix)
                 text = path.read_text()
@@ -101,6 +104,25 @@ class MakeTests(unittest.TestCase):
             self.command(repo, "make", "verify", *args)
             self.command(repo, "make", "profile-doctor", f"PROFILE={profile}", f"REVISION={rev}")
             self.command(repo, "make", "verify", *args, "REVISION=" + "0"*40, ok=False)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_catalog(self):
+        rev = self.command(ROOT, "git", "rev-parse", "HEAD").strip()
+        expected = self.command(ROOT, "python3", "-B", "scripts/skill_catalog.py", "--revision", rev)
+        raw = self.command(ROOT, "make", "catalog")
+        self.assertEqual(raw, expected)
+        self.assertEqual(json.loads(raw)["revision"], rev)
+        make = ("make", "--no-print-directory", "-C", str(ROOT))
+        self.assertEqual(raw, self.command(self.home, *make, "catalog", f"REVISION={rev}"))
+        check = (*make, "catalog-check")
+        self.assertEqual(self.command(self.home, *check, f"REVISION={rev}", data=raw), "")
+        self.command(self.home, *check, data=raw, ok=False)
+        self.command(self.home, *check, data=raw, ok=False, REVISION=rev)
+        self.command(self.home, *check, f"REVISION={rev}", data="{}", ok=False)
+        for bad in ("", "HEAD", "0" * 40, '$(error expansion)"; touch sentinel; #',
+                    '$(shell touch "$$HOME/sentinel")'):
+            for target in ("catalog", "catalog-check"):
+                self.command(self.home, *make, target, f"REVISION={bad}", data=raw, ok=False)
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_optional(self):
